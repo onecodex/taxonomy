@@ -222,14 +222,11 @@ pub(crate) mod tests {
         }
 
         fn descendants(&'t self, tax_id: u32) -> TaxonomyResult<Vec<u32>> {
-            let children: HashSet<u32> = self
+            Ok(self
                 .traverse(tax_id)?
+                .filter(|(n, preorder)| *preorder && *n != tax_id)
                 .map(|(n, _)| n)
-                .filter(|n| *n != tax_id)
-                .collect();
-            let mut children: Vec<u32> = children.into_iter().collect();
-            children.sort_unstable();
-            Ok(children)
+                .collect())
         }
 
         fn parent(&self, tax_id: u32) -> TaxonomyResult<Option<(u32, f32)>> {
@@ -313,7 +310,7 @@ pub(crate) mod tests {
         let tax = MockTax;
         assert_eq!(
             tax.descendants(2).unwrap(),
-            vec![22, 1046, 1224, 1236, 53452, 56812, 61598, 62322, 135613, 135622, 765909]
+            vec![1224, 1236, 135613, 1046, 53452, 61598, 765909, 135622, 22, 62322, 56812]
         );
     }
 
