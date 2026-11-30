@@ -87,8 +87,8 @@ class Taxonomy:
     def from_newick(cls, value: str) -> "Taxonomy":
         """
         Load a Taxonomy from a Newick-encoded string. Node labels are stored as
-        names; each node's tax ID is its position in the tree (the root is "0").
-        Use `find_all_by_name` to look nodes up by label.
+        names; each node's tax ID is its 1-based position in the tree (the root
+        is "1"). Use `find_all_by_name` to look nodes up by label.
         """
         ...
 

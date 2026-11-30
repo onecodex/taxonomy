@@ -36,7 +36,7 @@ Note that Taxonomy IDs in NCBI format are integers, but they're converted to str
 
 Taxonomy can be loaded from a variety of sources. 
 
-1. `Taxonomy.from_newick(value: str)`: loads a Taxonomy from a Newick-encoded string. Node labels are stored as names, and each node's tax ID is its position in the tree (the root is `"0"`), since Newick labels are optional and often repeated. Use `tax.find_all_by_name(label)` to look nodes up by label.
+1. `Taxonomy.from_newick(value: str)`: loads a Taxonomy from a Newick-encoded string. Node labels are stored as names, and each node's tax ID is its 1-based position in the tree (the root is `"1"`), since Newick labels are optional and often repeated. Use `tax.find_all_by_name(label)` to look nodes up by label.
 
 2. `Taxonomy.from_ncbi(ncbi_filder: str)`: loads a Taxonomy from a pair of NCBI dump files. The folder needs to contain the individual files in the NCBI taxonomy directory (e.g. nodes.dmp and names.dmp).
 

@@ -85,7 +85,7 @@ where
 /// Read Newick format into a Taxonomy object out of a `reader`.
 ///
 /// Node labels are stored as names. Newick labels are optional and often repeated, so each
-/// node's tax ID is its position in the tree (the root is "0").
+/// node's tax ID is its 1-based position in the tree (the root is "1").
 ///
 /// Still somewhat experimental and may not support all Newick features.
 pub fn load<R: Read>(reader: &mut R) -> TaxonomyResult<GeneralTaxonomy> {
@@ -157,7 +157,7 @@ pub fn load<R: Read>(reader: &mut R) -> TaxonomyResult<GeneralTaxonomy> {
         }
     }
 
-    let tax_ids = (0..names.len()).map(|i| i.to_string()).collect();
+    let tax_ids = (1..=names.len()).map(|i| i.to_string()).collect();
     GeneralTaxonomy::from_arrays(tax_ids, parent_ids, Some(names), None, Some(dists), None)
 }
 
@@ -189,7 +189,7 @@ mod tests {
     #[test]
     fn test_write_newick_replaces_whitespace_in_names() {
         let tax = GeneralTaxonomy::from_arrays(
-            vec!["0".to_string(), "1".to_string()],
+            vec!["1".to_string(), "2".to_string()],
             vec![0, 0],
             Some(vec![
                 "Homaridae".to_string(),
@@ -219,8 +219,8 @@ mod tests {
         assert_eq!(Taxonomy::<&str>::len(&tax), 6);
 
         let tax = load(&mut HOMARIDAE.as_ref()).unwrap();
-        assert_eq!(Taxonomy::<&str>::root(&tax), "0");
-        assert_eq!(tax.name("0").unwrap(), "Homaridae");
+        assert_eq!(Taxonomy::<&str>::root(&tax), "1");
+        assert_eq!(tax.name("1").unwrap(), "Homaridae");
         assert!(!tax.contains("Homarus_gammarus"));
         assert_eq!(
             tax.parent(id_of(&tax, "Homarus_gammarus")).unwrap(),

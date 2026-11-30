@@ -292,7 +292,7 @@ def test_node_link_array_errors(value, message, load):
 
 def test_newick_root(newick_tax: Taxonomy):
     root = newick_tax.root
-    assert root.id == "0"
+    assert root.id == "1"
     assert root.name == "Homaridae"
     assert root.parent is None
 
@@ -300,7 +300,7 @@ def test_newick_root(newick_tax: Taxonomy):
 def test_newick_labels_are_names_not_ids(newick_tax: Taxonomy):
     assert newick_tax.node("Homarus_gammarus") is None
     assert "Homarus_gammarus" not in newick_tax
-    assert sorted(newick_tax) == ["0", "1", "2", "3", "4", "5"]
+    assert sorted(newick_tax) == ["1", "2", "3", "4", "5", "6"]
 
 
 def test_newick_find_node_by_id(newick_tax: Taxonomy):
