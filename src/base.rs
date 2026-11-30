@@ -327,15 +327,14 @@ impl<'t> Taxonomy<'t, &'t str> for GeneralTaxonomy {
             .collect()
     }
 
+    /// Returns descendants in depth-first order: each node comes before all of its own
+    /// descendants.
     fn descendants(&'t self, tax_id: &'t str) -> TaxonomyResult<Vec<&'t str>> {
-        let children: HashSet<&str> = self
-            .traverse(tax_id)?
-            .map(|(n, _)| n)
-            .filter(|t| *t != tax_id)
-            .collect();
-        let mut children: Vec<&str> = children.into_iter().collect();
-        children.sort_unstable();
-        Ok(children)
+        let idx = self.to_internal_index(tax_id)?;
+        Taxonomy::<InternalIndex>::descendants(self, idx)?
+            .into_iter()
+            .map(|i| self.from_internal_index(i))
+            .collect()
     }
 
     fn parent(&'t self, tax_id: &str) -> TaxonomyResult<Option<(&'t str, f32)>> {
@@ -478,7 +477,7 @@ mod tests {
         assert_eq!(tax.children("1").unwrap(), vec!["2", "1000", "101", "102"]);
         assert_eq!(
             tax.descendants("1").unwrap(),
-            vec!["1000", "101", "102", "2", "562"]
+            vec!["102", "101", "1000", "2", "562"]
         );
         assert_eq!(tax.name("562").unwrap(), "Escherichia coli");
         assert_eq!(tax.rank("562").unwrap(), TaxRank::Species);
