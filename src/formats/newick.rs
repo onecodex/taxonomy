@@ -48,10 +48,8 @@ where
                 .name(node.clone())?
                 .replace(char::is_whitespace, "_");
             if let Some((_, dist)) = taxonomy.parent(node)? {
-                if dist > 0.0 {
-                    name.push(':');
-                    name.push_str(&dist.to_string());
-                }
+                name.push(':');
+                name.push_str(&dist.to_string());
             }
             out_buf.push_back(NewickToken::NameDist(name));
             out_buf.push_back(NewickToken::Delim);
@@ -204,6 +202,19 @@ mod tests {
         let mut bytes = Vec::new();
         save(&mut bytes, &tax, None::<&str>).unwrap();
         assert_eq!(bytes, b"(Homarus_americanus:1)Homaridae;");
+    }
+
+    #[test]
+    fn test_write_newick_keeps_zero_and_negative_distances() {
+        let tax =
+            load(&mut b"(Homarus_americanus:0,Homarus_gammarus:-0.01)Homarus;".as_ref()).unwrap();
+
+        let mut bytes = Vec::new();
+        save(&mut bytes, &tax, None::<&str>).unwrap();
+        assert_eq!(
+            bytes,
+            b"(Homarus_gammarus:-0.01,Homarus_americanus:0)Homarus;"
+        );
     }
 
     #[test]

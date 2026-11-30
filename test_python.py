@@ -457,6 +457,14 @@ def test_newick_round_trip(newick_tax: Taxonomy):
     ]
 
 
+def test_newick_round_trip_keeps_zero_and_negative_distances():
+    tax = Taxonomy.from_newick("(Homarus_americanus:0,Homarus_gammarus:-0.01)Homarus;")
+    tax2 = Taxonomy.from_newick(tax.to_newick().decode("utf-8"))
+    for name, expected in [("Homarus_americanus", 0.0), ("Homarus_gammarus", -0.01)]:
+        _, distance = tax2.parent_with_distance(newick_id(tax2, name))
+        assert distance == pytest.approx(expected)
+
+
 def test_newick_unlabelled_nodes_get_unique_ids():
     tax = Taxonomy.from_newick(
         "((Homarus_americanus,Homarus_gammarus),"
