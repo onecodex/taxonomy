@@ -25,7 +25,9 @@ class Taxonomy:
     biological taxonomy.
     """
     @property
-    def root(self) -> TaxonomyNode: ...
+    def root(self) -> TaxonomyNode:
+        """The root node. Raises `TaxonomyError` if the taxonomy is empty."""
+        ...
     @classmethod
     def from_gtdb(cls, value: str) -> "Taxonomy":
         """Load a Taxonomy from a GTDB-encoded string."""

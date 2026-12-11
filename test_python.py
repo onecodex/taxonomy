@@ -187,6 +187,41 @@ def test_json_node_link_node_with_two_parents():
         Taxonomy.from_dict({"nodes": nodes, "links": links})
 
 
+@pytest.fixture
+def empty_tax():
+    return Taxonomy.from_dict({"nodes": [], "links": []})
+
+
+def test_empty_root(empty_tax: Taxonomy):
+    with pytest.raises(TaxonomyError):
+        empty_tax.root
+
+
+def test_empty_iter(empty_tax: Taxonomy):
+    assert list(empty_tax) == []
+
+
+def test_empty_prune(empty_tax: Taxonomy):
+    assert len(empty_tax.prune(keep=[])) == 0
+    assert len(empty_tax.prune(remove=[])) == 0
+
+
+def test_empty_to_newick(empty_tax: Taxonomy):
+    with pytest.raises(TaxonomyError):
+        empty_tax.to_newick()
+
+
+def test_empty_to_ncbi(empty_tax: Taxonomy, tmp_path):
+    empty_tax.to_ncbi(str(tmp_path))
+    assert len(Taxonomy.from_ncbi(str(tmp_path))) == 0
+
+
+def test_prune_everything(ncbi_tax: Taxonomy):
+    pruned = ncbi_tax.prune(remove=[ncbi_tax.root.id])
+    assert len(pruned) == 0
+    assert list(pruned) == []
+
+
 def test_taxonomy_iterator_is_iterable(newick_tax):
     it = iter(newick_tax)
     assert iter(it) is it
