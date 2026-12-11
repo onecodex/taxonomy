@@ -798,6 +798,12 @@ def test_ncbi_edit_node():
     assert distance == 3
 
 
+@pytest.mark.parametrize("arg", ["keep", "remove"])
+def test_ncbi_prune_unknown_id(ncbi_tax: Taxonomy, arg):
+    with pytest.raises(TaxonomyError):
+        ncbi_tax.prune(**{arg: ["562", "unknown"]})
+
+
 def test_ncbi_edit_node_parent():
     tax = Taxonomy.from_ncbi("tests/data/")
     assert tax["562"].parent == "561"

@@ -2,8 +2,18 @@ use std::collections::HashSet;
 use std::fmt::{Debug, Display};
 use std::hash::Hash;
 
-use crate::errors::TaxonomyResult;
+use crate::errors::{Error, ErrorKind, TaxonomyResult};
 use crate::{GeneralTaxonomy, Taxonomy};
+
+fn check_tax_ids_exist<'t, T>(tax: &'t impl Taxonomy<'t, T>, tax_ids: &[T]) -> TaxonomyResult<()>
+where
+    T: 't + Clone + Debug + Display + PartialEq,
+{
+    match tax_ids.iter().find(|&t| !tax.contains(t.clone())) {
+        Some(t) => Err(Error::new(ErrorKind::NoSuchTaxId(t.to_string()))),
+        None => Ok(()),
+    }
+}
 
 /// Return a tree with these tax_ids and their children removed.
 ///
@@ -13,6 +23,7 @@ pub fn prune_away<'t, T: 't + Clone + Copy + Debug + Display + Eq + Hash + Parti
     tax: &'t impl Taxonomy<'t, T>,
     tax_ids: &[T],
 ) -> TaxonomyResult<GeneralTaxonomy> {
+    check_tax_ids_exist(tax, tax_ids)?;
     let mut new_ids = Vec::new();
     let mut parent_ids = Vec::new();
     let mut dists = Vec::new();
@@ -68,6 +79,7 @@ pub fn prune_to<'t, T: 't>(
 where
     T: Clone + Copy + Debug + Display + Eq + Hash + PartialEq,
 {
+    check_tax_ids_exist(tax, tax_ids)?;
     let mut good_ids: HashSet<T> = tax_ids.iter().cloned().collect();
     for (node, pre) in tax.traverse(tax.root())? {
         if let Some((parent_node, _)) = tax.parent(node)? {
@@ -137,6 +149,13 @@ mod tests {
     fn prune_cannot_empty_the_taxonomy() {
         assert!(prune_away(&MockTax, &[1]).is_err());
         assert!(prune_to(&MockTax, &[], false).is_err());
+    }
+
+    #[test]
+    fn prune_unknown_tax_id_is_an_error() {
+        let tax = MockTax;
+        assert!(prune_away(&tax, &[999]).is_err());
+        assert!(prune_to(&tax, &[999], false).is_err());
     }
 
     #[test]
