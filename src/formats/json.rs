@@ -243,7 +243,8 @@ fn load_node_link_json<D: JsonDocument>(
     let mut names: Vec<String> = Vec::with_capacity(tax_nodes.len());
     let mut ranks: Vec<TaxRank> = Vec::with_capacity(tax_nodes.len());
     let mut data: Vec<HashMap<String, Value>> = Vec::with_capacity(tax_nodes.len());
-    let mut parent_ids = vec![0; tax_nodes.len()];
+    // nodes without a link are roots, i.e. their own parent
+    let mut parent_ids: Vec<usize> = (0..tax_nodes.len()).collect();
 
     for node in tax_nodes {
         tax_ids.push(node.id);

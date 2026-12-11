@@ -57,6 +57,16 @@ pub fn load<P: AsRef<Path>>(ncbi_directory: P) -> TaxonomyResult<GeneralTaxonomy
         }
     }
 
+    if parent_ids.first().is_some_and(|&p| p != 0) {
+        return Err(Error::new(ErrorKind::ImportError {
+            line: 1,
+            msg: format!(
+                "The first node in nodes.dmp ({}) must be the root, i.e. its own parent",
+                tax_ids[0]
+            ),
+        }));
+    }
+
     // And then grab their names by their idx
     let mut names: Vec<String> = vec![String::new(); tax_ids.len()];
     for (ix, line) in BufReader::new(names_file).lines().enumerate() {
@@ -124,7 +134,45 @@ mod tests {
     use super::*;
     use crate::taxonomy::Taxonomy;
     use std::io::Write;
-    use tempfile::tempdir;
+    use tempfile::{tempdir, TempDir};
+
+    fn write_dump(nodes: &[(&str, &str, &str)], names: &[(&str, &str)]) -> TempDir {
+        let dir = tempdir().unwrap();
+        let mut nodes_file = std::fs::File::create(dir.path().join(NODES_FILENAME)).unwrap();
+        for (tax_id, parent, rank) in nodes {
+            writeln!(
+                nodes_file,
+                "{}\t|\t{}\t|\t{}\t|\t\t|\t\t|\t\t|\t\t|\t\t|\t\t|\t\t|\t\t|\t\t|\t\t|",
+                tax_id, parent, rank
+            )
+            .unwrap();
+        }
+        let mut names_file = std::fs::File::create(dir.path().join(NAMES_FILENAME)).unwrap();
+        for (tax_id, name) in names {
+            writeln!(
+                names_file,
+                "{}\t|\t{}\t|\t\t|\tscientific name\t|",
+                tax_id, name
+            )
+            .unwrap();
+        }
+        dir
+    }
+
+    #[test]
+    fn root_must_be_the_first_node() {
+        let dir = write_dump(
+            &[("2", "1", "domain"), ("1", "1", "no rank")],
+            &[("1", "root"), ("2", "Bacteria")],
+        );
+        assert!(load(dir.path()).is_err());
+    }
+
+    #[test]
+    fn needs_exactly_one_root() {
+        let dir = write_dump(&[("1", "1", "no rank"), ("2", "2", "no rank")], &[]);
+        assert!(load(dir.path()).is_err());
+    }
 
     #[test]
     fn can_import_ncbi() {
