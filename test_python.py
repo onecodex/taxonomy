@@ -708,17 +708,31 @@ def test_ncbi_repr():
 
 def test_gtdb_root(gtdb_tax: Taxonomy):
     root = gtdb_tax.root
-    assert root.id == "d__Bacteria"
-    assert root.rank == "domain"
+    assert root.id == "root"
+    assert root.rank == "no rank"
     assert root.parent is None
+    assert gtdb_tax["d__Bacteria"].parent == "root"
+
+
+def test_gtdb_multiple_domains():
+    tax = Taxonomy.from_gtdb(
+        "G1\td__Bacteria;p__Firmicutes\nG2\td__Archaea;p__Halobacteriota\n"
+    )
+    assert tax.child_ids("root") == ["d__Bacteria", "d__Archaea"]
+    assert tax.lineage_ids("p__Halobacteriota") == [
+        "p__Halobacteriota",
+        "d__Archaea",
+        "root",
+    ]
 
 
 def test_gtdb_lineage(gtdb_tax: Taxonomy):
-    assert [n.id for n in gtdb_tax.lineage("d__Bacteria")] == ["d__Bacteria"]
+    assert [n.id for n in gtdb_tax.lineage("d__Bacteria")] == ["d__Bacteria", "root"]
     assert [n.id for n in gtdb_tax.lineage("c__Bacilli")] == [
         "c__Bacilli",
         "p__Firmicutes",
         "d__Bacteria",
+        "root",
     ]
     assert [n.id for n in gtdb_tax.lineage("s__Escherichia coli")] == [
         "s__Escherichia coli",
@@ -728,6 +742,7 @@ def test_gtdb_lineage(gtdb_tax: Taxonomy):
         "c__Gammaproteobacteria",
         "p__Proteobacteria",
         "d__Bacteria",
+        "root",
     ]
 
 
