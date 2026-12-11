@@ -243,8 +243,8 @@ fn load_node_link_json<D: JsonDocument>(
     let mut names: Vec<String> = Vec::with_capacity(tax_nodes.len());
     let mut ranks: Vec<TaxRank> = Vec::with_capacity(tax_nodes.len());
     let mut data: Vec<HashMap<String, Value>> = Vec::with_capacity(tax_nodes.len());
-    // nodes without a link are roots, i.e. their own parent
-    let mut parent_ids: Vec<usize> = (0..tax_nodes.len()).collect();
+    // `None` until a link sets the node's parent
+    let mut parent_ids: Vec<Option<usize>> = vec![None; tax_nodes.len()];
 
     for node in tax_nodes {
         tax_ids.push(node.id);
@@ -274,8 +274,33 @@ fn load_node_link_json<D: JsonDocument>(
             }));
         }
 
-        parent_ids[link.source] = link.target;
+        if parent_ids[link.source].replace(link.target).is_some() {
+            return Err(Error::new(ErrorKind::ImportError {
+                line: 0,
+                msg: format!(
+                    "Node {} has more than one parent link",
+                    tax_ids[link.source]
+                ),
+            }));
+        }
     }
+
+    // only the first node, the root, may have no link; it's its own parent
+    let parent_ids = parent_ids
+        .into_iter()
+        .enumerate()
+        .map(|(i, p)| match (i, p) {
+            (_, Some(p)) => Ok(p),
+            (0, None) => Ok(0),
+            (_, None) => Err(Error::new(ErrorKind::ImportError {
+                line: 0,
+                msg: format!(
+                    "Node {} has no parent link, but only the first node can be the root",
+                    tax_ids[i]
+                ),
+            })),
+        })
+        .collect::<TaxonomyResult<Vec<usize>>>()?;
 
     GeneralTaxonomy::from_arrays(
         tax_ids,

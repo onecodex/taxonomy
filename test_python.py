@@ -172,6 +172,21 @@ def test_json_node_link_root_must_be_first_and_only(links):
         Taxonomy.from_dict({"nodes": nodes, "links": links})
 
 
+def test_json_node_link_node_with_two_parents():
+    nodes = [
+        {"id": "1", "name": "root", "rank": "no rank"},
+        {"id": "2", "name": "Bacteria", "rank": "domain"},
+        {"id": "3", "name": "Archaea", "rank": "domain"},
+    ]
+    links = [
+        {"source": 1, "target": 0},
+        {"source": 2, "target": 0},
+        {"source": 2, "target": 1},
+    ]
+    with pytest.raises(TaxonomyError, match="more than one parent"):
+        Taxonomy.from_dict({"nodes": nodes, "links": links})
+
+
 def test_taxonomy_iterator_is_iterable(newick_tax):
     it = iter(newick_tax)
     assert iter(it) is it
