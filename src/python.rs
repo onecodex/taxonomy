@@ -568,26 +568,31 @@ impl Taxonomy {
                 )));
             }
         }
-        let mut tax = self.tax.clone();
+        // prune_to and prune_away build a new taxonomy, so only clone if neither runs
+        let mut pruned = None;
         if let Some(k) = keep {
             let k: Vec<&str> = k.iter().map(|s| s.as_str()).collect();
-            tax = py_try!(prune_to(&tax, &k, false));
+            pruned = Some(py_try!(prune_to(&self.tax, &k, false)));
         }
         if let Some(r) = remove {
             let r: Vec<&str> = r.iter().map(|s| s.as_str()).collect();
+            let source = pruned.as_ref().unwrap_or(&self.tax);
             // `remove` is applied after `keep`, so its IDs have to survive `keep`
             if let Some(tax_id) = r
                 .iter()
-                .find(|&&t| self.tax.contains(t) && !tax.contains(t))
+                .find(|&&t| self.tax.contains(t) && !source.contains(t))
             {
                 return Err(PyErr::new::<TaxonomyError, _>(format!(
                     "Tax ID {} in remove was already pruned by keep",
                     tax_id
                 )));
             }
-            tax = py_try!(prune_away(&tax, &r));
+            let tax = py_try!(prune_away(source, &r));
+            pruned = Some(tax);
         }
-        Ok(Taxonomy { tax })
+        Ok(Taxonomy {
+            tax: pruned.unwrap_or_else(|| self.tax.clone()),
+        })
     }
 
     /// remove_node(self, tax_id: str)
