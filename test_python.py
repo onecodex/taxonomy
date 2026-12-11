@@ -540,6 +540,25 @@ def test_ncbi_parent_with_distance(ncbi_tax: Taxonomy):
     assert abs(distance - 1.0) < 1e-6
 
 
+def test_ncbi_parent_of_root(ncbi_tax: Taxonomy):
+    assert ncbi_tax.parent("1") is None
+    assert ncbi_tax.parent_with_distance("1") == (None, None)
+
+
+def test_ncbi_parent_at_rank(ncbi_tax: Taxonomy):
+    assert ncbi_tax.parent("562", at_rank="genus").id == "561"
+    assert ncbi_tax.parent("562", at_rank="strain") is None
+    assert ncbi_tax.parent_with_distance("562", at_rank="strain") == (None, None)
+
+
+@pytest.mark.parametrize("at_rank", [None, "genus"])
+def test_ncbi_parent_unknown_id(ncbi_tax: Taxonomy, at_rank):
+    with pytest.raises(TaxonomyError):
+        ncbi_tax.parent("unknown", at_rank=at_rank)
+    with pytest.raises(TaxonomyError):
+        ncbi_tax.parent_with_distance("unknown", at_rank=at_rank)
+
+
 def test_ncbi_children(ncbi_tax: Taxonomy):
     children = ncbi_tax.children("561")
     assert len(children) == 1
@@ -613,9 +632,12 @@ def test_ncbi_parents(ncbi_tax: Taxonomy):
 
 
 def test_ncbi_lca(ncbi_tax: Taxonomy):
-    lca = ncbi_tax.lca("562", "91347")
-    assert lca is not None
-    assert lca.id == "91347"
+    assert ncbi_tax.lca("562", "91347").id == "91347"
+
+
+def test_ncbi_lca_unknown_id(ncbi_tax: Taxonomy):
+    with pytest.raises(TaxonomyError):
+        ncbi_tax.lca("562", "unknown")
 
 
 def test_ncbi_prune(ncbi_tax: Taxonomy):

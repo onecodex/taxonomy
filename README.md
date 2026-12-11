@@ -89,8 +89,9 @@ Examples:
 ```py
 parent = tax.parent("612")
 parent = tax.parent("612", at_rank="species")
-parent = tax.parent("612")
-# Both variables will be `None` if we can't find the parent
+# `None` for the root, or if no ancestor is at that rank
+parent = tax.parent("1")
+# Raises `TaxonomyError` for a tax id that isn't in the taxonomy
 parent = tax.parent("unknown")
 ```
 
@@ -137,7 +138,7 @@ Same as `lineage` but returns only the tax ids. Faster on large trees since no `
 
 Returns all nodes above the given tax id.
 
-#### `tax.lca(id1: str, id2: str) -> Optional[TaxonomyNode]`
+#### `tax.lca(id1: str, id2: str) -> TaxonomyNode`
 
 Returns the [lowest common ancestor](https://en.wikipedia.org/wiki/Lowest_common_ancestor) for the 2 given nodes.
 

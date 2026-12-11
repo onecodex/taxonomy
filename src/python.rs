@@ -385,9 +385,9 @@ impl Taxonomy {
         tax_id: &str,
         at_rank: Option<&str>,
     ) -> PyResult<(Option<TaxonomyNode>, Option<f32>)> {
-        let parent_res = if let Some(rank) = at_rank {
+        let parent = if let Some(rank) = at_rank {
             if let Ok(rank) = TaxRank::from_str(rank) {
-                self.tax.parent_at_rank(tax_id, rank)
+                py_try!(self.tax.parent_at_rank(tax_id, rank))
             } else {
                 return Err(PyErr::new::<TaxonomyError, _>(format!(
                     "Rank {} could not be understood",
@@ -395,13 +395,12 @@ impl Taxonomy {
                 )));
             }
         } else {
-            self.tax.parent(tax_id)
+            py_try!(self.tax.parent(tax_id))
         };
 
-        if let Ok(Some((id, distance))) = parent_res {
-            Ok((self.as_node(id).ok(), Some(distance)))
-        } else {
-            Ok((None, None))
+        match parent {
+            Some((id, distance)) => Ok((Some(self.as_node(id)?), Some(distance))),
+            None => Ok((None, None)),
         }
     }
 
@@ -525,9 +524,9 @@ impl Taxonomy {
     /// --
     ///
     /// Return the lowest common ancestor of two taxonomy nodes.
-    fn lca(&self, id1: &str, id2: &str) -> PyResult<Option<TaxonomyNode>> {
+    fn lca(&self, id1: &str, id2: &str) -> PyResult<TaxonomyNode> {
         let lca_id = py_try!(self.tax.lca(id1, id2));
-        Ok(self.node(lca_id))
+        self.as_node(lca_id)
     }
 
     /// prune(self, keep: List[str], remove: List[str])
