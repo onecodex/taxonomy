@@ -798,6 +798,34 @@ def test_ncbi_prune_unknown_id(ncbi_tax: Taxonomy, arg):
         ncbi_tax.prune(**{arg: ["562", "unknown"]})
 
 
+def test_ncbi_failed_add_node_adds_nothing(ncbi_tax: Taxonomy):
+    with pytest.raises(TaxonomyError):
+        ncbi_tax.add_node("561", "563", "Listeria", "not a rank")
+    assert "563" not in ncbi_tax
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"name": "Changed", "parent_id": "unknown"},
+        {"name": "Changed", "parent_id": "562"},
+        {"name": "Changed", "rank": "not a rank"},
+    ],
+    ids=["unknown parent", "own child as parent", "bad rank"],
+)
+def test_ncbi_failed_edit_node_changes_nothing(ncbi_tax: Taxonomy, kwargs):
+    before = ncbi_tax["561"]
+    with pytest.raises(TaxonomyError):
+        ncbi_tax.edit_node("561", **kwargs)
+    assert ncbi_tax["561"] == before
+
+
+def test_ncbi_failed_root_edit_changes_nothing(ncbi_tax: Taxonomy):
+    with pytest.raises(TaxonomyError):
+        ncbi_tax.edit_node("1", name="Changed", parent_distance=2)
+    assert ncbi_tax["1"].name == "root"
+
+
 def test_ncbi_edit_node_parent():
     tax = Taxonomy.from_ncbi("tests/data/")
     assert tax["562"].parent == "561"
