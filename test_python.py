@@ -573,6 +573,34 @@ def test_ncbi_parent_unknown_id(ncbi_tax: Taxonomy, at_rank):
         ncbi_tax.parent_with_distance("unknown", at_rank=at_rank)
 
 
+def write_ncbi_dump(path, nodes, names):
+    with open(path / "nodes.dmp", "w") as f:
+        for tax_id, parent, rank in nodes:
+            f.write(f"{tax_id}\t|\t{parent}\t|\t{rank}\t|" + "\t\t|" * 10 + "\n")
+    with open(path / "names.dmp", "w") as f:
+        for tax_id, name in names:
+            f.write(f"{tax_id}\t|\t{name}\t|\t\t|\tscientific name\t|\n")
+    return str(path)
+
+
+def test_ncbi_root_not_first(tmp_path):
+    with pytest.raises(TaxonomyError):
+        Taxonomy.from_ncbi(
+            write_ncbi_dump(
+                tmp_path,
+                [("2", "1", "domain"), ("1", "1", "no rank")],
+                [("1", "root"), ("2", "Bacteria")],
+            )
+        )
+
+
+def test_ncbi_multiple_roots(tmp_path):
+    with pytest.raises(TaxonomyError):
+        Taxonomy.from_ncbi(
+            write_ncbi_dump(tmp_path, [("1", "1", "no rank"), ("2", "2", "no rank")], [])
+        )
+
+
 def test_ncbi_children(ncbi_tax: Taxonomy):
     children = ncbi_tax.children("561")
     assert len(children) == 1
