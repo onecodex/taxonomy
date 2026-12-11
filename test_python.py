@@ -795,6 +795,10 @@ def test_ncbi_prune_without_arguments_returns_a_copy(ncbi_tax: Taxonomy):
     assert "562" in ncbi_tax
 
 
+def test_ncbi_prune_without_arguments_matches_removing_nothing(ncbi_tax: Taxonomy):
+    assert ncbi_tax.prune().to_newick() == ncbi_tax.prune(remove=[]).to_newick()
+
+
 @pytest.mark.skip(reason="tax.remove doesn't work on truncated taxonomies?")
 def test_ncbi_remove():
     tax = Taxonomy.from_ncbi("tests/data/")
