@@ -506,6 +506,15 @@ def test_newick_duplicate_labels_are_separate_nodes():
     assert len(tax.descendant_ids(tax.root.id)) == 2
 
 
+@pytest.mark.parametrize(
+    "clade",
+    ['<clade branch_length="&bogus;"></clade>', "<clade branch_length=0.1></clade>"],
+)
+def test_phyloxml_invalid_attribute(clade):
+    with pytest.raises(TaxonomyError):
+        Taxonomy.from_phyloxml(f"<phyloxml><phylogeny>{clade}</phylogeny></phyloxml>")
+
+
 def test_ncbi_root(ncbi_tax: Taxonomy):
     root = ncbi_tax.root
     assert root.id == "1"
