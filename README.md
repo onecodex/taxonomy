@@ -89,8 +89,9 @@ Examples:
 ```py
 parent = tax.parent("612")
 parent = tax.parent("612", at_rank="species")
-parent = tax.parent("612")
-# Both variables will be `None` if we can't find the parent
+# `None` for the root, or if no ancestor is at that rank
+parent = tax.parent("1")
+# Raises `TaxonomyError` for a tax id that isn't in the taxonomy
 parent = tax.parent("unknown")
 ```
 

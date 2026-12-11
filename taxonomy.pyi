@@ -145,7 +145,9 @@ class Taxonomy:
         """
         Return the immediate parent taxonomy node of the node id provided and the distance to it.
         If `at_rank` is provided, scan all the nodes in the node's lineage and return
-        the parent id at that rank.
+        the parent id at that rank. Returns `None` for the root or if no
+        ancestor is at that rank, and raises `TaxonomyError` if `tax_id` isn't
+        in the taxonomy.
         """
         ...
 
@@ -153,7 +155,9 @@ class Taxonomy:
         """
         Return the immediate parent taxonomy node of the node id provided.
         If `at_rank` is provided, scan all the nodes in the node's lineage and return
-        the parent id at that rank.
+        the parent id at that rank. Returns `None` for the root or if no
+        ancestor is at that rank, and raises `TaxonomyError` if `tax_id` isn't
+        in the taxonomy.
         """
         ...
 
