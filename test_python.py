@@ -158,6 +158,20 @@ def test_json_internal_index(json_tax: Taxonomy):
     ] == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 
+@pytest.mark.parametrize(
+    "links",
+    [[{"source": 0, "target": 1}], []],
+    ids=["root not first", "two roots"],
+)
+def test_json_node_link_root_must_be_first_and_only(links):
+    nodes = [
+        {"id": "2", "name": "Bacteria", "rank": "domain"},
+        {"id": "1", "name": "root", "rank": "no rank"},
+    ]
+    with pytest.raises(TaxonomyError):
+        Taxonomy.from_dict({"nodes": nodes, "links": links})
+
+
 def test_taxonomy_iterator_is_iterable(newick_tax):
     it = iter(newick_tax)
     assert iter(it) is it

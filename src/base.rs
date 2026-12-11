@@ -77,10 +77,37 @@ impl GeneralTaxonomy {
         }
     }
 
-    /// Ensures that all nodes go back to a root and that tax ids are unique and raise an error otherwise
+    /// Ensures that the first node is the only root (a node that is its own parent), that
+    /// parent indices are in range and that all nodes go back to the root, and raises an error
+    /// otherwise
     fn validate(&self) -> TaxonomyResult<()> {
         if self.parent_ids.is_empty() {
             return Ok(());
+        }
+
+        let n_nodes = self.parent_ids.len();
+        if let Some((i, p)) = self
+            .parent_ids
+            .iter()
+            .enumerate()
+            .find(|(_, &p)| p >= n_nodes)
+        {
+            return Err(Error::new(ErrorKind::InvalidTaxonomy(format!(
+                "Node {} has parent index {}, but there are only {} nodes",
+                self.tax_ids[i], p, n_nodes
+            ))));
+        }
+        if self.parent_ids[0] != 0 {
+            return Err(Error::new(ErrorKind::InvalidTaxonomy(format!(
+                "The first node ({}) must be the root, i.e. its own parent",
+                self.tax_ids[0]
+            ))));
+        }
+        if let Some(i) = (1..n_nodes).find(|&i| self.parent_ids[i] == i) {
+            return Err(Error::new(ErrorKind::InvalidTaxonomy(format!(
+                "Taxonomy has more than one root: {} and {}",
+                self.tax_ids[0], self.tax_ids[i]
+            ))));
         }
 
         let mut nodes_ok = HashSet::with_capacity(self.tax_ids.len());
@@ -213,8 +240,8 @@ impl GeneralTaxonomy {
             tax_id_lookup: HashMap::with_capacity(size),
             children_lookup: vec![Vec::new(); size],
         };
-        tax.index();
         tax.validate()?;
+        tax.index();
         Ok(tax)
     }
 
@@ -482,6 +509,18 @@ mod tests {
         assert_eq!(tax.name("562").unwrap(), "Escherichia coli");
         assert_eq!(tax.rank("562").unwrap(), TaxRank::Species);
         assert_eq!(tax.parent("562").unwrap(), Some(("2", 1.0)));
+    }
+
+    #[test]
+    fn from_arrays_needs_one_root_first() {
+        let ids = || vec!["1".to_string(), "2".to_string()];
+        assert!(GeneralTaxonomy::from_arrays(ids(), vec![0, 0], None, None, None, None).is_ok());
+        // root is second
+        assert!(GeneralTaxonomy::from_arrays(ids(), vec![1, 1], None, None, None, None).is_err());
+        // two roots
+        assert!(GeneralTaxonomy::from_arrays(ids(), vec![0, 1], None, None, None, None).is_err());
+        // parent out of range
+        assert!(GeneralTaxonomy::from_arrays(ids(), vec![0, 2], None, None, None, None).is_err());
     }
 
     #[test]
