@@ -746,6 +746,20 @@ def test_gtdb_lineage(gtdb_tax: Taxonomy):
     ]
 
 
+@pytest.mark.parametrize(
+    "lineage", ["d__Bacteria;p__Firmicutes;", "d__Bacteria;;p__Firmicutes"]
+)
+def test_gtdb_empty_taxon(lineage):
+    with pytest.raises(TaxonomyError):
+        Taxonomy.from_gtdb(f"G1\t{lineage}\n")
+
+
+def test_gtdb_short_and_non_ascii_taxa():
+    tax = Taxonomy.from_gtdb("G1\td__Bacteria;x;ñé\n")
+    assert tax["x"].rank == "no rank"
+    assert tax["ñé"].rank == "no rank"
+
+
 def test_gtdb_invalid_format():
     with open("tests/data/gtdb_invalid.tsv") as file:
         with pytest.raises(TaxonomyError):

@@ -48,14 +48,20 @@ pub fn load<R: Read>(reader: &mut R) -> TaxonomyResult<GeneralTaxonomy> {
                     continue;
                 }
                 None => {
-                    let tax_rank = match &level[..3] {
-                        "d__" => TaxRank::Domain,
-                        "p__" => TaxRank::Phylum,
-                        "c__" => TaxRank::Class,
-                        "o__" => TaxRank::Order,
-                        "f__" => TaxRank::Family,
-                        "g__" => TaxRank::Genus,
-                        "s__" => TaxRank::Species,
+                    if level.is_empty() {
+                        return Err(Error::new(ErrorKind::ImportError {
+                            line: line_num,
+                            msg: "Empty taxon in lineage".to_owned(),
+                        }));
+                    }
+                    let tax_rank = match level.get(..3) {
+                        Some("d__") => TaxRank::Domain,
+                        Some("p__") => TaxRank::Phylum,
+                        Some("c__") => TaxRank::Class,
+                        Some("o__") => TaxRank::Order,
+                        Some("f__") => TaxRank::Family,
+                        Some("g__") => TaxRank::Genus,
+                        Some("s__") => TaxRank::Species,
                         _ => TaxRank::Unspecified,
                     };
                     tax_names.push(level.to_string());
@@ -132,6 +138,19 @@ mod tests {
         assert_eq!(Taxonomy::<&str>::root(&tax), "root");
         assert_eq!(tax.parent("d__Bacteria").unwrap(), Some(("root", 1.0)));
         assert_eq!(tax.parent("d__Archaea").unwrap(), Some(("root", 1.0)));
+    }
+
+    #[test]
+    fn empty_taxon_is_an_error() {
+        assert!(load(&mut "G1\td__Bacteria;p__Firmicutes;\n".as_bytes()).is_err());
+        assert!(load(&mut "G1\td__Bacteria;;p__Firmicutes\n".as_bytes()).is_err());
+    }
+
+    #[test]
+    fn short_and_non_ascii_taxa_have_no_rank() {
+        let tax = load(&mut "G1\td__Bacteria;x;ñé\n".as_bytes()).unwrap();
+        assert_eq!(tax.rank("x").unwrap(), TaxRank::Unspecified);
+        assert_eq!(tax.rank("ñé").unwrap(), TaxRank::Unspecified);
     }
 
     #[test]
