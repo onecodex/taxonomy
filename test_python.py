@@ -546,6 +546,16 @@ def test_ncbi_children(ncbi_tax: Taxonomy):
     assert children[0].id == "562"
 
 
+def test_ncbi_child_ids(ncbi_tax: Taxonomy):
+    assert ncbi_tax.child_ids("561") == ["562"]
+    assert ncbi_tax.child_ids("1") == [n.id for n in ncbi_tax.children("1")]
+
+
+def test_ncbi_child_ids_unknown_id(ncbi_tax: Taxonomy):
+    with pytest.raises(TaxonomyError):
+        ncbi_tax.child_ids("unknown")
+
+
 def test_ncbi_contains(ncbi_tax: Taxonomy):
     assert "562" in ncbi_tax
     assert "unknown" not in ncbi_tax

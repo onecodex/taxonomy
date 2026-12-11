@@ -112,6 +112,10 @@ In NCBI, it only accounts for *scientific names* and not synonyms.
 
 Returns all direct nodes below the given tax id.
 
+#### `tax.child_ids(tax_id: str) -> List[str]`
+
+Same as `children` but returns only the tax ids. Faster on large trees since no `TaxonomyNode` objects are built.
+
 #### `tax.descendants(tax_id: str) -> List[TaxonomyNode]`
 
 Returns all nodes below the given tax id. 

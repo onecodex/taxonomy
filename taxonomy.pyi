@@ -161,6 +161,14 @@ class Taxonomy:
         """Return a list of direct child taxonomy nodes from the node id provided."""
         ...
 
+    def child_ids(self, tax_id: str) -> List[str]:
+        """
+        Return a list of the IDs of the direct child taxonomy nodes from the
+        node id provided. Equivalent to `[n.id for n in tax.children(tax_id)]`,
+        but faster since no `TaxonomyNode` objects are built.
+        """
+        ...
+
     def descendants(self, tax_id: str) -> List[TaxonomyNode]:
         """
         Return a list of all taxonomy nodes below the node id provided, not

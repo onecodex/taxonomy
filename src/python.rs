@@ -189,6 +189,11 @@ impl Taxonomy {
         })
     }
 
+    fn child_indices(&self, tax_id: &str) -> PyResult<Vec<InternalIndex>> {
+        let idx = py_try!(self.tax.to_internal_index(tax_id));
+        Ok(py_try!(self.tax.children(idx)))
+    }
+
     fn lineage_indices(&self, tax_id: &str) -> PyResult<Vec<InternalIndex>> {
         let idx = py_try!(self.tax.to_internal_index(tax_id));
         Ok(py_try!(self.tax.lineage(idx)))
@@ -418,10 +423,24 @@ impl Taxonomy {
     ///
     /// Return a list of direct child taxonomy nodes from the node id provided.
     fn children(&self, tax_id: &str) -> PyResult<Vec<TaxonomyNode>> {
-        let res = py_try!(self.tax.children(tax_id))
+        let res = self
+            .child_indices(tax_id)?
             .into_iter()
-            .map(|tax_id| self.as_node(tax_id))
+            .map(|idx| self.as_node_at(idx))
             .collect::<PyResult<Vec<TaxonomyNode>>>()?;
+        Ok(res)
+    }
+
+    /// child_ids(self, tax_id: str)
+    /// --
+    ///
+    /// Return a list of the IDs of the direct child taxonomy nodes from the node id provided.
+    fn child_ids(&self, tax_id: &str) -> PyResult<Vec<String>> {
+        let res = self
+            .child_indices(tax_id)?
+            .into_iter()
+            .map(|idx| self.tax.tax_ids[idx].clone())
+            .collect();
         Ok(res)
     }
 
