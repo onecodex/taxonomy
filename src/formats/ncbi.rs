@@ -57,6 +57,34 @@ pub fn load<P: AsRef<Path>>(ncbi_directory: P) -> TaxonomyResult<GeneralTaxonomy
         }
     }
 
+    // The root is the node that is its own parent; it has to be the first node
+    let roots: Vec<usize> = (0..parent_ids.len())
+        .filter(|&i| parent_ids[i] == i)
+        .collect();
+    if !tax_ids.is_empty() && roots.len() != 1 {
+        return Err(Error::new(ErrorKind::ImportError {
+            line: 0,
+            msg: format!(
+                "Expected one root (a node that is its own parent) in nodes.dmp, found {}",
+                roots.len()
+            ),
+        }));
+    }
+    if let Some(&root) = roots.first().filter(|&&r| r != 0) {
+        tax_ids.swap(0, root);
+        ranks.swap(0, root);
+        parent_ids.swap(0, root);
+        for p in parent_ids.iter_mut() {
+            if *p == 0 {
+                *p = root;
+            } else if *p == root {
+                *p = 0;
+            }
+        }
+        tax_to_idx.insert(tax_ids[0].clone(), 0);
+        tax_to_idx.insert(tax_ids[root].clone(), root);
+    }
+
     // And then grab their names by their idx
     let mut names: Vec<String> = vec![String::new(); tax_ids.len()];
     for (ix, line) in BufReader::new(names_file).lines().enumerate() {
@@ -124,7 +152,57 @@ mod tests {
     use super::*;
     use crate::taxonomy::Taxonomy;
     use std::io::Write;
-    use tempfile::tempdir;
+    use tempfile::{tempdir, TempDir};
+
+    fn write_dump(nodes: &[(&str, &str, &str)], names: &[(&str, &str)]) -> TempDir {
+        let dir = tempdir().unwrap();
+        let mut nodes_file = std::fs::File::create(dir.path().join(NODES_FILENAME)).unwrap();
+        for (tax_id, parent, rank) in nodes {
+            writeln!(
+                nodes_file,
+                "{}\t|\t{}\t|\t{}\t|\t\t|\t\t|\t\t|\t\t|\t\t|\t\t|\t\t|\t\t|\t\t|\t\t|",
+                tax_id, parent, rank
+            )
+            .unwrap();
+        }
+        let mut names_file = std::fs::File::create(dir.path().join(NAMES_FILENAME)).unwrap();
+        for (tax_id, name) in names {
+            writeln!(
+                names_file,
+                "{}\t|\t{}\t|\t\t|\tscientific name\t|",
+                tax_id, name
+            )
+            .unwrap();
+        }
+        dir
+    }
+
+    #[test]
+    fn root_does_not_have_to_be_the_first_node() {
+        let dir = write_dump(
+            &[
+                ("562", "561", "species"),
+                ("561", "1", "genus"),
+                ("1", "1", "no rank"),
+            ],
+            &[
+                ("1", "root"),
+                ("561", "Escherichia"),
+                ("562", "Escherichia coli"),
+            ],
+        );
+        let tax = load(dir.path()).unwrap();
+        assert_eq!(Taxonomy::<&str>::root(&tax), "1");
+        assert_eq!(tax.name("1").unwrap(), "root");
+        assert_eq!(tax.name("562").unwrap(), "Escherichia coli");
+        assert_eq!(tax.lineage("562").unwrap(), vec!["562", "561", "1"]);
+    }
+
+    #[test]
+    fn needs_exactly_one_root() {
+        let dir = write_dump(&[("1", "1", "no rank"), ("2", "2", "no rank")], &[]);
+        assert!(load(dir.path()).is_err());
+    }
 
     #[test]
     fn can_import_ncbi() {
