@@ -565,8 +565,11 @@ impl Taxonomy {
                 tax_id
             )));
         }
+        let rank = py_try!(TaxRank::from_str(rank), "Rank could not be understood");
         py_try!(self.tax.add(parent_id, tax_id));
-        py_try!(self.edit_node(tax_id, Some(name), Some(rank), None, None));
+        let idx = self.tax.tax_ids.len() - 1;
+        self.tax.names[idx] = name.to_string();
+        self.tax.ranks[idx] = rank;
         Ok(())
     }
 
@@ -583,30 +586,41 @@ impl Taxonomy {
         parent_id: Option<&str>,
         parent_distance: Option<f32>,
     ) -> PyResult<()> {
+        // check everything before changing anything, so a failed edit leaves the node as it was
         let idx = py_try!(self.tax.to_internal_index(tax_id));
-
-        if let Some(r) = rank {
-            self.tax.ranks[idx] = py_try!(TaxRank::from_str(r), "Rank could not be understood");
-        }
-        if let Some(n) = name {
-            self.tax.names[idx] = n.to_string();
+        let rank = match rank {
+            Some(r) => Some(py_try!(
+                TaxRank::from_str(r),
+                "Rank could not be understood"
+            )),
+            None => None,
+        };
+        if (parent_id.is_some() || parent_distance.is_some())
+            && tax_id == TaxonomyTrait::<&str>::root(&self.tax)
+        {
+            return Err(PyErr::new::<TaxonomyError, _>("Root cannot have a parent"));
         }
         if let Some(p) = parent_id {
-            if tax_id == TaxonomyTrait::<&str>::root(&self.tax) {
-                return Err(PyErr::new::<TaxonomyError, _>("Root cannot have a parent"));
-            }
             let lineage = py_try!(self.tax.lineage(p), "New parent has bad lineage?");
             if lineage.contains(&tax_id) {
                 return Err(PyErr::new::<TaxonomyError, _>(
                     "Node can not be moved to its child",
                 ));
             }
+        }
 
+        if let Some(r) = rank {
+            self.tax.ranks[idx] = r;
+        }
+        if let Some(n) = name {
+            self.tax.names[idx] = n.to_string();
+        }
+        if let Some(p) = parent_id {
             let old_parent_idx = self.tax.parent_ids[idx];
             let new_parent_idx = py_try!(self.tax.to_internal_index(p));
 
             // update id to parent_id
-            self.tax.parent_ids[idx] = py_try!(self.tax.to_internal_index(p));
+            self.tax.parent_ids[idx] = new_parent_idx;
 
             // remove current node from children lookup for old parent
             let removal_index = self.tax.children_lookup[old_parent_idx]
@@ -622,9 +636,6 @@ impl Taxonomy {
         }
 
         if let Some(p) = parent_distance {
-            if tax_id == TaxonomyTrait::<&str>::root(&self.tax) {
-                return Err(PyErr::new::<TaxonomyError, _>("Root cannot have a parent"));
-            }
             self.tax.parent_distances[idx] = p;
         }
 
