@@ -184,7 +184,7 @@ where
             self.visited_nodes.push(cur_node.clone());
             let children = self.tax.children(cur_node.clone()).unwrap();
             if !children.is_empty() {
-                self.nodes_left.extend(children);
+                self.nodes_left.extend(children.into_iter().rev());
             }
             Some((cur_node, true))
         }
@@ -310,7 +310,7 @@ pub(crate) mod tests {
         let tax = MockTax;
         assert_eq!(
             tax.descendants(2).unwrap(),
-            vec![1224, 1236, 135613, 1046, 53452, 61598, 765909, 135622, 22, 62322, 56812]
+            vec![1224, 1236, 135622, 22, 62322, 56812, 135613, 1046, 53452, 61598, 765909]
         );
     }
 

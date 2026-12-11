@@ -535,6 +535,11 @@ def test_newick_round_trip(newick_tax: Taxonomy):
     ]
 
 
+def test_newick_round_trip_keeps_child_order():
+    newick = "(Nephrops_norvegicus:0.1,(Homarus_americanus:0.3,Homarus_gammarus:0.4)Homarus:0.5)Homaridae;"
+    assert Taxonomy.from_newick(newick).to_newick().decode() == newick
+
+
 def test_newick_round_trip_keeps_zero_and_negative_distances():
     tax = Taxonomy.from_newick("(Homarus_americanus:0,Homarus_gammarus:-0.01)Homarus;")
     tax2 = Taxonomy.from_newick(tax.to_newick().decode("utf-8"))
@@ -796,6 +801,13 @@ def test_ncbi_prune_without_arguments_returns_a_copy(ncbi_tax: Taxonomy):
 
 def test_ncbi_prune_without_arguments_matches_removing_nothing(ncbi_tax: Taxonomy):
     assert ncbi_tax.prune().to_newick() == ncbi_tax.prune(remove=[]).to_newick()
+
+
+def test_ncbi_prune_keeps_child_order(ncbi_tax: Taxonomy):
+    expected = ncbi_tax.to_newick()
+    assert ncbi_tax.prune().to_newick() == expected
+    assert ncbi_tax.prune(keep=list(ncbi_tax)).to_newick() == expected
+    assert ncbi_tax.prune(keep=list(ncbi_tax), remove=[]).to_newick() == expected
 
 
 @pytest.mark.skip(reason="tax.remove doesn't work on truncated taxonomies?")

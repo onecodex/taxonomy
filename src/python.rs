@@ -780,7 +780,7 @@ impl TaxonomyIterator {
                 // drop the reference to tax, we don't need it anymore
                 drop(tax);
                 if !children.is_empty() {
-                    slf.nodes_left.extend(children);
+                    slf.nodes_left.extend(children.into_iter().rev());
                 }
                 cur_node // preorder
             };
