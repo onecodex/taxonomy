@@ -152,6 +152,27 @@ mod tests {
     }
 
     #[test]
+    fn check_tax_ids_exist_accepts_known_ids() {
+        let tax = MockTax;
+        assert!(check_tax_ids_exist(&tax, &[]).is_ok());
+        assert!(check_tax_ids_exist(&tax, &[1, 2, 56812]).is_ok());
+    }
+
+    #[test]
+    fn check_tax_ids_exist_names_the_first_unknown_id() {
+        let tax = MockTax;
+        let err = check_tax_ids_exist(&tax, &[1, 999, 998]).unwrap_err();
+        assert_eq!(err.kind, ErrorKind::NoSuchTaxId("999".to_string()));
+    }
+
+    #[test]
+    fn check_tax_ids_exist_on_str_ids() {
+        let tax = prune_to(&MockTax, &[62322], false).unwrap();
+        assert!(check_tax_ids_exist(&tax, &["1", "62322"]).is_ok());
+        assert!(check_tax_ids_exist(&tax, &["56812"]).is_err());
+    }
+
+    #[test]
     fn prune_unknown_tax_id_is_an_error() {
         let tax = MockTax;
         assert!(prune_away(&tax, &[999]).is_err());
