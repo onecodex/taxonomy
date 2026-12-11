@@ -57,32 +57,14 @@ pub fn load<P: AsRef<Path>>(ncbi_directory: P) -> TaxonomyResult<GeneralTaxonomy
         }
     }
 
-    // The root is the node that is its own parent; it has to be the first node
-    let roots: Vec<usize> = (0..parent_ids.len())
-        .filter(|&i| parent_ids[i] == i)
-        .collect();
-    if !tax_ids.is_empty() && roots.len() != 1 {
+    if parent_ids.first().is_some_and(|&p| p != 0) {
         return Err(Error::new(ErrorKind::ImportError {
-            line: 0,
+            line: 1,
             msg: format!(
-                "Expected one root (a node that is its own parent) in nodes.dmp, found {}",
-                roots.len()
+                "The first node in nodes.dmp ({}) must be the root, i.e. its own parent",
+                tax_ids[0]
             ),
         }));
-    }
-    if let Some(&root) = roots.first().filter(|&&r| r != 0) {
-        tax_ids.swap(0, root);
-        ranks.swap(0, root);
-        parent_ids.swap(0, root);
-        for p in parent_ids.iter_mut() {
-            if *p == 0 {
-                *p = root;
-            } else if *p == root {
-                *p = 0;
-            }
-        }
-        tax_to_idx.insert(tax_ids[0].clone(), 0);
-        tax_to_idx.insert(tax_ids[root].clone(), root);
     }
 
     // And then grab their names by their idx
@@ -178,24 +160,12 @@ mod tests {
     }
 
     #[test]
-    fn root_does_not_have_to_be_the_first_node() {
+    fn root_must_be_the_first_node() {
         let dir = write_dump(
-            &[
-                ("562", "561", "species"),
-                ("561", "1", "genus"),
-                ("1", "1", "no rank"),
-            ],
-            &[
-                ("1", "root"),
-                ("561", "Escherichia"),
-                ("562", "Escherichia coli"),
-            ],
+            &[("2", "1", "domain"), ("1", "1", "no rank")],
+            &[("1", "root"), ("2", "Bacteria")],
         );
-        let tax = load(dir.path()).unwrap();
-        assert_eq!(Taxonomy::<&str>::root(&tax), "1");
-        assert_eq!(tax.name("1").unwrap(), "root");
-        assert_eq!(tax.name("562").unwrap(), "Escherichia coli");
-        assert_eq!(tax.lineage("562").unwrap(), vec!["562", "561", "1"]);
+        assert!(load(dir.path()).is_err());
     }
 
     #[test]

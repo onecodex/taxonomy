@@ -584,16 +584,14 @@ def write_ncbi_dump(path, nodes, names):
 
 
 def test_ncbi_root_not_first(tmp_path):
-    tax = Taxonomy.from_ncbi(
-        write_ncbi_dump(
-            tmp_path,
-            [("562", "561", "species"), ("561", "1", "genus"), ("1", "1", "no rank")],
-            [("1", "root"), ("561", "Escherichia"), ("562", "Escherichia coli")],
+    with pytest.raises(TaxonomyError):
+        Taxonomy.from_ncbi(
+            write_ncbi_dump(
+                tmp_path,
+                [("2", "1", "domain"), ("1", "1", "no rank")],
+                [("1", "root"), ("2", "Bacteria")],
+            )
         )
-    )
-    assert tax.root.id == "1"
-    assert tax.lineage_ids("562") == ["562", "561", "1"]
-    assert tax["562"].name == "Escherichia coli"
 
 
 def test_ncbi_multiple_roots(tmp_path):
