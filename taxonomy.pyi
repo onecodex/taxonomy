@@ -218,7 +218,7 @@ class Taxonomy:
         """
         ...
 
-    def lca(self, id1: str, id2: str) -> Optional[TaxonomyNode]:
+    def lca(self, id1: str, id2: str) -> TaxonomyNode:
         """Return the lowest common ancestor of two taxonomy nodes."""
         ...
 

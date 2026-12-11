@@ -632,9 +632,12 @@ def test_ncbi_parents(ncbi_tax: Taxonomy):
 
 
 def test_ncbi_lca(ncbi_tax: Taxonomy):
-    lca = ncbi_tax.lca("562", "91347")
-    assert lca is not None
-    assert lca.id == "91347"
+    assert ncbi_tax.lca("562", "91347").id == "91347"
+
+
+def test_ncbi_lca_unknown_id(ncbi_tax: Taxonomy):
+    with pytest.raises(TaxonomyError):
+        ncbi_tax.lca("562", "unknown")
 
 
 def test_ncbi_prune(ncbi_tax: Taxonomy):

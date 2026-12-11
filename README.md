@@ -138,7 +138,7 @@ Same as `lineage` but returns only the tax ids. Faster on large trees since no `
 
 Returns all nodes above the given tax id.
 
-#### `tax.lca(id1: str, id2: str) -> Optional[TaxonomyNode]`
+#### `tax.lca(id1: str, id2: str) -> TaxonomyNode`
 
 Returns the [lowest common ancestor](https://en.wikipedia.org/wiki/Lowest_common_ancestor) for the 2 given nodes.
 

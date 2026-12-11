@@ -524,9 +524,9 @@ impl Taxonomy {
     /// --
     ///
     /// Return the lowest common ancestor of two taxonomy nodes.
-    fn lca(&self, id1: &str, id2: &str) -> PyResult<Option<TaxonomyNode>> {
+    fn lca(&self, id1: &str, id2: &str) -> PyResult<TaxonomyNode> {
         let lca_id = py_try!(self.tax.lca(id1, id2));
-        Ok(self.node(lca_id))
+        self.as_node(lca_id)
     }
 
     /// prune(self, keep: List[str], remove: List[str])
