@@ -48,16 +48,30 @@ pub fn load<R: Read>(reader: &mut R) -> TaxonomyResult<GeneralTaxonomy> {
                     continue;
                 }
                 None => {
-                    let tax_rank = match &level[..3] {
-                        "d__" => TaxRank::Domain,
-                        "p__" => TaxRank::Phylum,
-                        "c__" => TaxRank::Class,
-                        "o__" => TaxRank::Order,
-                        "f__" => TaxRank::Family,
-                        "g__" => TaxRank::Genus,
-                        "s__" => TaxRank::Species,
-                        _ => TaxRank::Unspecified,
+                    let tax_rank = match level.get(..3) {
+                        Some("d__") => TaxRank::Domain,
+                        Some("p__") => TaxRank::Phylum,
+                        Some("c__") => TaxRank::Class,
+                        Some("o__") => TaxRank::Order,
+                        Some("f__") => TaxRank::Family,
+                        Some("g__") => TaxRank::Genus,
+                        Some("s__") => TaxRank::Species,
+                        _ => {
+                            return Err(Error::new(ErrorKind::ImportError {
+                                line: line_num,
+                                msg: format!(
+                                    "Taxon {:?} doesn't start with a GTDB rank prefix (d__, p__, c__, o__, f__, g__ or s__)",
+                                    level
+                                ),
+                            }))
+                        }
                     };
+                    if level.len() == 3 {
+                        return Err(Error::new(ErrorKind::ImportError {
+                            line: line_num,
+                            msg: format!("Taxon {:?} has no name", level),
+                        }));
+                    }
                     tax_names.push(level.to_string());
                     tax_ranks.push(tax_rank);
                     let idx = tax_names.len() - 1;
@@ -132,6 +146,20 @@ mod tests {
         assert_eq!(Taxonomy::<&str>::root(&tax), "root");
         assert_eq!(tax.parent("d__Bacteria").unwrap(), Some(("root", 1.0)));
         assert_eq!(tax.parent("d__Archaea").unwrap(), Some(("root", 1.0)));
+    }
+
+    #[test]
+    fn empty_taxon_is_an_error() {
+        assert!(load(&mut "G1\td__Bacteria;p__Firmicutes;\n".as_bytes()).is_err());
+        assert!(load(&mut "G1\td__Bacteria;;p__Firmicutes\n".as_bytes()).is_err());
+    }
+
+    #[test]
+    fn taxa_need_a_rank_prefix_and_a_name() {
+        for taxon in ["x", "ñé", "Unclassified", "x__Foo", "s__"] {
+            let tsv = format!("G1\td__Bacteria;{}\n", taxon);
+            assert!(load(&mut tsv.as_bytes()).is_err(), "{}", taxon);
+        }
     }
 
     #[test]
