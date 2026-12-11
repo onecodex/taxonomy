@@ -231,6 +231,8 @@ class Taxonomy:
         Return a copy of the taxonomy containing:
          - only the nodes in `keep` and their parents if provided
          - all of the nodes except those in remove and their children if provided
+
+        Raises `TaxonomyError` if any ID in `keep` or `remove` isn't in the taxonomy.
         """
         ...
 
