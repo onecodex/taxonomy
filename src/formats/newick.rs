@@ -36,7 +36,15 @@ pub fn save<'t, T: 't, W: Write>(
 where
     T: Clone + Debug + Display + PartialEq,
 {
-    let root_node = root_node.unwrap_or_else(|| taxonomy.root());
+    let root_node = match root_node {
+        Some(node) => node,
+        None if taxonomy.is_empty() => {
+            return Err(Error::new(ErrorKind::InvalidTaxonomy(
+                "Taxonomy must have a root node.".to_string(),
+            )))
+        }
+        None => taxonomy.root(),
+    };
     let mut out_buf = VecDeque::new();
 
     for (node, pre) in taxonomy.traverse(root_node)? {
