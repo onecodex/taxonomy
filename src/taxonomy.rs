@@ -1,4 +1,4 @@
-use crate::errors::TaxonomyResult;
+use crate::errors::{Error, ErrorKind, TaxonomyResult};
 use crate::rank::TaxRank;
 use serde_json::Value;
 use std::borrow::Cow;
@@ -14,6 +14,13 @@ where
 {
     /// Returns the root node of the entire tree.
     fn root(&'t self) -> T;
+
+    /// Returns true if the taxonomy has a node with the given tax_id, i.e. if
+    /// [Taxonomy::name] returns `Ok` for it. This is the one way to check whether a tax ID
+    /// exists; implementations shouldn't override it.
+    fn contains(&'t self, tax_id: T) -> bool {
+        self.name(tax_id).is_ok()
+    }
 
     /// Returns a [Vec] of all the direct children IDs of the given tax_id.
     fn children(&'t self, tax_id: T) -> TaxonomyResult<Vec<T>>;
@@ -94,7 +101,7 @@ where
         Ok(common)
     }
 
-    /// Returns the name of the tax_id provided.
+    /// Returns the name of the tax_id provided, or an error if the tax_id isn't in the taxonomy.
     fn name(&'t self, tax_id: T) -> TaxonomyResult<&str>;
 
     /// Returns the additional data at the given tax id node
@@ -114,6 +121,9 @@ where
     where
         Self: Sized,
     {
+        if !self.contains(node.clone()) {
+            return Err(Error::new(ErrorKind::NoSuchTaxId(node.to_string())));
+        }
         Ok(TaxonomyIterator::new(self, node))
     }
 
@@ -212,14 +222,11 @@ pub(crate) mod tests {
         }
 
         fn descendants(&'t self, tax_id: u32) -> TaxonomyResult<Vec<u32>> {
-            let children: HashSet<u32> = self
+            Ok(self
                 .traverse(tax_id)?
+                .filter(|(n, preorder)| *preorder && *n != tax_id)
                 .map(|(n, _)| n)
-                .filter(|n| *n != tax_id)
-                .collect();
-            let mut children: Vec<u32> = children.into_iter().collect();
-            children.sort_unstable();
-            Ok(children)
+                .collect())
         }
 
         fn parent(&self, tax_id: u32) -> TaxonomyResult<Option<(u32, f32)>> {
@@ -248,12 +255,16 @@ pub(crate) mod tests {
                 2 => "Bacteria",
                 1224 => "Proteobacteria",
                 1236 => "Gammaproteobacteria",
+                135622 => "Alteromonadales",
+                22 => "Shewanella",
+                62322 => "Shewanella baltica",
+                56812 => "Shewanella frigidimarina",
                 135613 => "Chromatiales",
                 1046 => "Chromatiaceae",
                 53452 => "Lamprocystis",
                 61598 => "Lamprocystis purpurea",
                 765909 => "Lamprocystis purpurea DSM 4197",
-                _ => "",
+                _ => return Err(Error::new(ErrorKind::NoSuchTaxId(tax_id.to_string()))),
             })
         }
 
@@ -280,11 +291,26 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn test_contains() {
+        let tax = MockTax;
+        assert!(tax.contains(1));
+        assert!(tax.contains(56812));
+        assert!(!tax.contains(999));
+    }
+
+    #[test]
+    fn test_traverse_unknown_node() {
+        let tax = MockTax;
+        assert!(tax.traverse(999).is_err());
+        assert!(tax.descendants(999).is_err());
+    }
+
+    #[test]
     fn test_descendants() {
         let tax = MockTax;
         assert_eq!(
             tax.descendants(2).unwrap(),
-            vec![22, 1046, 1224, 1236, 53452, 56812, 61598, 62322, 135613, 135622, 765909]
+            vec![1224, 1236, 135613, 1046, 53452, 61598, 765909, 135622, 22, 62322, 56812]
         );
     }
 
