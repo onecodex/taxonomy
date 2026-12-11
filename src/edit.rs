@@ -80,20 +80,20 @@ where
     T: Clone + Copy + Debug + Display + Eq + Hash + PartialEq,
 {
     check_tax_ids_exist(tax, tax_ids)?;
-    let mut good_ids: HashSet<T> = tax_ids.iter().cloned().collect();
+    // the requested nodes (and their descendants, if asked for) are kept separately from their
+    // ancestors, so a sibling branch visited after an ancestor isn't mistaken for a descendant
+    let mut kept: HashSet<T> = tax_ids.iter().cloned().collect();
+    let mut ancestors: HashSet<T> = HashSet::new();
     for (node, pre) in tax.traverse(tax.root())? {
         if let Some((parent_node, _)) = tax.parent(node)? {
-            if pre && include_children && good_ids.contains(&parent_node) {
-                // insert child nodes on the traverse down (add node if parent is in)
-                good_ids.insert(node);
-            } else if !pre && good_ids.contains(&node) {
-                // insert parent nodes of stuff we've seen on the traverse back
-                // (note this will add some duplicates of the "children" nodes
-                // but since this is a set that still works)
-                good_ids.insert(parent_node);
+            if pre && include_children && kept.contains(&parent_node) {
+                kept.insert(node);
+            } else if !pre && (kept.contains(&node) || ancestors.contains(&node)) {
+                ancestors.insert(parent_node);
             }
         }
     }
+    let good_ids: HashSet<T> = kept.union(&ancestors).cloned().collect();
 
     // create a new taxonomy
     let mut new_ids = Vec::new();
@@ -177,6 +177,18 @@ mod tests {
         let tax = MockTax;
         assert!(prune_away(&tax, &[999]).is_err());
         assert!(prune_to(&tax, &[999], false).is_err());
+    }
+
+    #[test]
+    fn prune_to_with_children_skips_sibling_branches() {
+        // 61598's branch (under 135613) is visited before its sibling branch under 135622
+        let pruned = prune_to(&MockTax, &[61598], true).unwrap();
+        let mut ids: Vec<&str> = pruned.tax_ids.iter().map(|s| s.as_str()).collect();
+        ids.sort_unstable();
+        assert_eq!(
+            ids,
+            vec!["1", "1046", "1224", "1236", "131567", "135613", "2", "53452", "61598", "765909"]
+        );
     }
 
     #[test]
