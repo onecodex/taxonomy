@@ -232,6 +232,19 @@ def test_prune_cannot_keep_nothing(ncbi_tax: Taxonomy):
         ncbi_tax.prune(keep=[])
 
 
+def test_equal_nodes_have_equal_hashes():
+    data = {
+        "id": "1",
+        "name": "root",
+        "rank": "no rank",
+        **{f"field{i}": i for i in range(10)},
+    }
+    nodes = [Taxonomy.from_dict(data)["1"] for _ in range(20)]
+    assert all(n == nodes[0] for n in nodes)
+    assert len({hash(n) for n in nodes}) == 1
+    assert len(set(nodes)) == 1
+
+
 def test_taxonomy_iterator_is_iterable(newick_tax):
     it = iter(newick_tax)
     assert iter(it) is it
