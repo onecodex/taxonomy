@@ -48,12 +48,6 @@ pub fn load<R: Read>(reader: &mut R) -> TaxonomyResult<GeneralTaxonomy> {
                     continue;
                 }
                 None => {
-                    if level.is_empty() {
-                        return Err(Error::new(ErrorKind::ImportError {
-                            line: line_num,
-                            msg: "Empty taxon in lineage".to_owned(),
-                        }));
-                    }
                     let tax_rank = match level.get(..3) {
                         Some("d__") => TaxRank::Domain,
                         Some("p__") => TaxRank::Phylum,
@@ -62,8 +56,22 @@ pub fn load<R: Read>(reader: &mut R) -> TaxonomyResult<GeneralTaxonomy> {
                         Some("f__") => TaxRank::Family,
                         Some("g__") => TaxRank::Genus,
                         Some("s__") => TaxRank::Species,
-                        _ => TaxRank::Unspecified,
+                        _ => {
+                            return Err(Error::new(ErrorKind::ImportError {
+                                line: line_num,
+                                msg: format!(
+                                    "Taxon {:?} doesn't start with a GTDB rank prefix (d__, p__, c__, o__, f__, g__ or s__)",
+                                    level
+                                ),
+                            }))
+                        }
                     };
+                    if level.len() == 3 {
+                        return Err(Error::new(ErrorKind::ImportError {
+                            line: line_num,
+                            msg: format!("Taxon {:?} has no name", level),
+                        }));
+                    }
                     tax_names.push(level.to_string());
                     tax_ranks.push(tax_rank);
                     let idx = tax_names.len() - 1;
@@ -147,10 +155,11 @@ mod tests {
     }
 
     #[test]
-    fn short_and_non_ascii_taxa_have_no_rank() {
-        let tax = load(&mut "G1\td__Bacteria;x;ñé\n".as_bytes()).unwrap();
-        assert_eq!(tax.rank("x").unwrap(), TaxRank::Unspecified);
-        assert_eq!(tax.rank("ñé").unwrap(), TaxRank::Unspecified);
+    fn taxa_need_a_rank_prefix_and_a_name() {
+        for taxon in ["x", "ñé", "Unclassified", "x__Foo", "s__"] {
+            let tsv = format!("G1\td__Bacteria;{}\n", taxon);
+            assert!(load(&mut tsv.as_bytes()).is_err(), "{}", taxon);
+        }
     }
 
     #[test]

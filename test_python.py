@@ -754,10 +754,10 @@ def test_gtdb_empty_taxon(lineage):
         Taxonomy.from_gtdb(f"G1\t{lineage}\n")
 
 
-def test_gtdb_short_and_non_ascii_taxa():
-    tax = Taxonomy.from_gtdb("G1\td__Bacteria;x;ñé\n")
-    assert tax["x"].rank == "no rank"
-    assert tax["ñé"].rank == "no rank"
+@pytest.mark.parametrize("taxon", ["x", "ñé", "Unclassified", "x__Foo", "s__"])
+def test_gtdb_taxon_needs_rank_prefix_and_name(taxon):
+    with pytest.raises(TaxonomyError):
+        Taxonomy.from_gtdb(f"G1\td__Bacteria;{taxon}\n")
 
 
 def test_gtdb_invalid_format():
