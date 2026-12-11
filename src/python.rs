@@ -342,11 +342,7 @@ impl Taxonomy {
     /// (whitespace replaced with underscores).
     fn to_newick(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         let mut bytes = Vec::new();
-        py_try!(newick::save(
-            &mut bytes,
-            &self.tax,
-            Some(TaxonomyTrait::<&str>::root(&self.tax))
-        ));
+        py_try!(newick::save::<&str, _>(&mut bytes, &self.tax, None));
         Ok(PyBytes::new(py, &bytes).into_any().unbind())
     }
 
@@ -636,9 +632,11 @@ impl Taxonomy {
     }
 
     #[getter]
-    fn root(&self) -> TaxonomyNode {
-        let key: &str = self.tax.root();
-        self.as_node(key).unwrap()
+    fn root(&self) -> PyResult<TaxonomyNode> {
+        let Some(key) = self.tax.tax_ids.first() else {
+            return Err(PyErr::new::<TaxonomyError, _>("Taxonomy is empty"));
+        };
+        self.as_node(key)
     }
 
     fn __repr__(&self) -> PyResult<String> {
@@ -668,11 +666,14 @@ impl Taxonomy {
     }
 
     fn __iter__(slf: PyRefMut<Self>, py: Python<'_>) -> PyResult<TaxonomyIterator> {
-        let root = slf.tax.root();
-        let root_idx = slf.tax.to_internal_index(root).unwrap();
+        let nodes_left = if slf.tax.tax_ids.is_empty() {
+            Vec::new()
+        } else {
+            vec![TaxonomyTrait::<InternalIndex>::root(&slf.tax)]
+        };
         Ok(TaxonomyIterator {
             t: slf.into_py_any(py)?,
-            nodes_left: vec![root_idx],
+            nodes_left,
             visited_nodes: Vec::new(),
         })
     }
