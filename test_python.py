@@ -601,6 +601,21 @@ def test_ncbi_multiple_roots(tmp_path):
         )
 
 
+@pytest.mark.parametrize(
+    "names",
+    [
+        "1\t|\troot\t|\t\t|\tscientific name\t|\n2\t|\tBacteria\t|\t\t|\tscientific name\t|\n",
+        "1\t|\troot\t|\t\t|\tscientific name\t|\n\n",
+    ],
+    ids=["unknown tax id", "short line"],
+)
+def test_ncbi_bad_names(tmp_path, names):
+    (tmp_path / "nodes.dmp").write_text("1\t|\t1\t|\tno rank\t|" + "\t\t|" * 10 + "\n")
+    (tmp_path / "names.dmp").write_text(names)
+    with pytest.raises(TaxonomyError):
+        Taxonomy.from_ncbi(str(tmp_path))
+
+
 def test_ncbi_children(ncbi_tax: Taxonomy):
     children = ncbi_tax.children("561")
     assert len(children) == 1
