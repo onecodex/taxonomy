@@ -45,7 +45,7 @@ of the tree or node_link_data types and will be automatically detected (more det
 
 4. `Taxonomy.from_phyloxml(value: &str)`: loads a Taxonomy from a PhyloXML-encoded string. **Experimental**
 
-5. `Taxonomy.from_gtdb(value: &str)`: loads a Taxonomy from a GTDB-encoded string. **Experimental**
+5. `Taxonomy.from_gtdb(value: &str)`: loads a Taxonomy from a GTDB-encoded string. The domains are placed under a root node with the ID `"root"`. **Experimental**
 
 ### Exporting a taxonomy
 

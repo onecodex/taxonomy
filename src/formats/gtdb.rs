@@ -9,11 +9,13 @@ use crate::rank::TaxRank;
 ///
 /// Still somewhat experimental and may not support all GTDB features.
 pub fn load<R: Read>(reader: &mut R) -> TaxonomyResult<GeneralTaxonomy> {
-    let mut tax_names = Vec::new();
+    // GTDB lineages start at the domain, so add a root above them for files with more than
+    // one domain (e.g. bac120 and ar53 combined).
+    let mut tax_names = vec!["root".to_string()];
     // Maps tax name to (index, lineage prefix)
     let mut tax_names_idx: HashMap<String, (InternalIndex, String)> = HashMap::new();
-    let mut parent_ids = Vec::new();
-    let mut tax_ranks = Vec::new();
+    let mut parent_ids = vec![0];
+    let mut tax_ranks = vec![TaxRank::Unspecified];
 
     for (row_idx, row_result) in BufReader::new(reader).lines().enumerate() {
         let line_num = row_idx + 1;
@@ -96,14 +98,14 @@ mod tests {
 
         let mut tax_id = "d__Bacteria";
         assert_eq!(tax.rank(tax_id).unwrap(), TaxRank::Domain);
-        assert_eq!(tax.parent(tax_id).unwrap(), None);
-        assert_eq!(tax.lineage(tax_id).unwrap(), ["d__Bacteria"]);
+        assert_eq!(tax.parent(tax_id).unwrap(), Some(("root", 1.0)));
+        assert_eq!(tax.lineage(tax_id).unwrap(), ["d__Bacteria", "root"]);
 
         tax_id = "c__Bacilli";
         assert_eq!(tax.rank(tax_id).unwrap(), TaxRank::Class);
         assert_eq!(
             tax.lineage(tax_id).unwrap(),
-            ["c__Bacilli", "p__Firmicutes", "d__Bacteria"]
+            ["c__Bacilli", "p__Firmicutes", "d__Bacteria", "root"]
         );
 
         tax_id = "s__Escherichia coli";
@@ -117,9 +119,19 @@ mod tests {
                 "o__Enterobacterales",
                 "c__Gammaproteobacteria",
                 "p__Proteobacteria",
-                "d__Bacteria"
+                "d__Bacteria",
+                "root"
             ]
         );
+    }
+
+    #[test]
+    fn domains_share_a_root() {
+        let tsv = "G1\td__Bacteria;p__Firmicutes\nG2\td__Archaea;p__Halobacteriota\n";
+        let tax = load(&mut tsv.as_bytes()).unwrap();
+        assert_eq!(Taxonomy::<&str>::root(&tax), "root");
+        assert_eq!(tax.parent("d__Bacteria").unwrap(), Some(("root", 1.0)));
+        assert_eq!(tax.parent("d__Archaea").unwrap(), Some(("root", 1.0)));
     }
 
     #[test]
