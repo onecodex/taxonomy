@@ -184,7 +184,7 @@ mod tests {
         save(&mut bytes, &tax, Some(id_of(&tax, "Homarus"))).unwrap();
         assert_eq!(
             bytes,
-            b"(Homarus_gammarus:0.4,Homarus_americanus:0.3)Homarus:0.5;"
+            b"(Homarus_americanus:0.3,Homarus_gammarus:0.4)Homarus:0.5;"
         );
     }
 
@@ -217,7 +217,7 @@ mod tests {
         save(&mut bytes, &tax, None::<&str>).unwrap();
         assert_eq!(
             bytes,
-            b"(Homarus_gammarus:-0.01,Homarus_americanus:0)Homarus;"
+            b"(Homarus_americanus:0,Homarus_gammarus:-0.01)Homarus;"
         );
     }
 

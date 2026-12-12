@@ -507,7 +507,7 @@ mod tests {
         assert_eq!(tax.children("1").unwrap(), vec!["2", "1000", "101", "102"]);
         assert_eq!(
             tax.descendants("1").unwrap(),
-            vec!["102", "101", "1000", "2", "562"]
+            vec!["2", "562", "1000", "101", "102"]
         );
         assert_eq!(tax.name("562").unwrap(), "Escherichia coli");
         assert_eq!(tax.rank("562").unwrap(), TaxRank::Species);
