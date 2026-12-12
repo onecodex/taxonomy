@@ -200,6 +200,25 @@ def test_empty_taxonomy_is_an_error(load):
         load()
 
 
+def test_new_taxonomy_has_only_a_root():
+    tax = Taxonomy()
+    assert len(tax) == 1
+    assert (tax.root.id, tax.root.name, tax.root.rank) == ("1", "root", "no rank")
+    assert tax.root.parent is None
+    tax.add_node("1", "2", "Bacteria", "domain")
+    assert tax.lineage_ids("2") == ["2", "1"]
+
+
+def test_new_taxonomy_with_custom_root():
+    tax = Taxonomy(root_id="131567", root_name="cellular organisms", root_rank="no rank")
+    assert (tax.root.id, tax.root.name) == ("131567", "cellular organisms")
+
+
+def test_new_taxonomy_with_bad_rank():
+    with pytest.raises(TaxonomyError):
+        Taxonomy(root_rank="not a rank")
+
+
 def test_prune_cannot_remove_root(ncbi_tax: Taxonomy):
     with pytest.raises(TaxonomyError, match="at least one node"):
         ncbi_tax.prune(remove=[ncbi_tax.root.id])

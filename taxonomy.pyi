@@ -24,6 +24,14 @@ class Taxonomy:
     The Taxonomy object provides the primary interface for exploring a
     biological taxonomy. A taxonomy always has exactly one root node.
     """
+    def __init__(
+        self, root_id: str = "1", root_name: str = "root", root_rank: str = "no rank"
+    ) -> None:
+        """
+        Create a taxonomy with only a root node. Add nodes to it with
+        `add_node`.
+        """
+        ...
     @property
     def root(self) -> TaxonomyNode: ...
     @classmethod

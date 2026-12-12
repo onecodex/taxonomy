@@ -34,6 +34,15 @@ Note that Taxonomy IDs in NCBI format are integers, but they're converted to str
 
 A taxonomy always has exactly one root node. Loading a file with no nodes or more than one root raises `TaxonomyError`, as does pruning away the root.
 
+### Creating a taxonomy
+
+`Taxonomy(root_id="1", root_name="root", root_rank="no rank")` creates a taxonomy with only a root node. Add nodes to it with `tax.add_node`:
+
+```python
+tax = Taxonomy()
+tax.add_node("1", "2", "Bacteria", "domain")
+```
+
 ### Loading a taxonomy
 
 Taxonomy can be loaded from a variety of sources. 
