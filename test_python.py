@@ -245,6 +245,16 @@ def test_equal_nodes_have_equal_hashes():
     assert len(set(nodes)) == 1
 
 
+def test_extra_data_is_hashed():
+    data = {"id": "1", "name": "root", "rank": "no rank", "readcount": 10}
+    node = Taxonomy.from_dict(data)["1"]
+    other = Taxonomy.from_dict({**data, "readcount": 11})["1"]
+    assert node != other
+    assert hash(node) != hash(other)
+    nested = {**data, "counts": {"a": 1, "b": [1.5, "x"], "c": {"d": None}}}
+    assert len({hash(Taxonomy.from_dict(nested)["1"]) for _ in range(20)}) == 1
+
+
 def test_taxonomy_iterator_is_iterable(newick_tax):
     it = iter(newick_tax)
     assert iter(it) is it

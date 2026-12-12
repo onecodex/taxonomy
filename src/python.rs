@@ -109,12 +109,18 @@ pub struct TaxonomyNode {
 #[pymethods]
 impl TaxonomyNode {
     fn __hash__(&self) -> u64 {
-        // `extra` isn't hashed: its key order varies between equal nodes
         let mut hasher = DefaultHasher::new();
         self.id.hash(&mut hasher);
         self.name.hash(&mut hasher);
         self.parent.hash(&mut hasher);
         self.rank.hash(&mut hasher);
+        // `extra`'s key order varies between equal nodes, so hash it in sorted order
+        let mut keys: Vec<&String> = self.extra.keys().collect();
+        keys.sort_unstable();
+        for key in keys {
+            key.hash(&mut hasher);
+            self.extra[key].to_string().hash(&mut hasher);
+        }
         hasher.finish()
     }
 
