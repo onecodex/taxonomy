@@ -91,6 +91,10 @@ pub fn load<R: Read>(reader: &mut R) -> TaxonomyResult<GeneralTaxonomy> {
     // TODO: handle ending `;`
     let mut buffer: Vec<u8> = Vec::new();
     reader.read_to_end(&mut buffer)?;
+    if buffer.iter().all(|b| b.is_ascii_whitespace() || *b == b';') {
+        // no tree, so no root; from_arrays rejects this like an empty file in any other format
+        return GeneralTaxonomy::from_arrays(Vec::new(), Vec::new(), None, None, None, None);
+    }
 
     // make the root node explicitly first
     let mut names: Vec<String> = vec!["".to_string()];

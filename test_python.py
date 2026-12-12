@@ -192,8 +192,11 @@ def test_json_node_link_node_with_two_parents():
     [
         lambda: Taxonomy.from_dict({"nodes": [], "links": []}),
         lambda: Taxonomy.from_phyloxml("<phyloxml><phylogeny></phylogeny></phyloxml>"),
+        lambda: Taxonomy.from_newick(""),
+        lambda: Taxonomy.from_newick(" ;\n"),
+        lambda: Taxonomy.from_gtdb(""),
     ],
-    ids=["node-link", "phyloxml"],
+    ids=["node-link", "phyloxml", "newick", "newick whitespace", "gtdb"],
 )
 def test_empty_taxonomy_is_an_error(load):
     with pytest.raises(TaxonomyError, match="at least one node"):
