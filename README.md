@@ -32,6 +32,8 @@ pip install taxonomy
 The Python taxonomy API can open and manipulate all of the formats from the Rust library.
 Note that Taxonomy IDs in NCBI format are integers, but they're converted to strings on import. We find working with "string taxonomy IDs" greatly simplifies inter-operation between different taxonomy systems.
 
+A taxonomy always has exactly one root node. Loading a file with no nodes or more than one root raises `TaxonomyError`, as does pruning away the root.
+
 ### Loading a taxonomy
 
 Taxonomy can be loaded from a variety of sources. 

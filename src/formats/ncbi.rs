@@ -117,9 +117,6 @@ where
     let mut node_writer = BufWriter::new(std::fs::File::create(dir.join(NODES_FILENAME))?);
     let mut name_writer = BufWriter::new(std::fs::File::create(dir.join(NAMES_FILENAME))?);
 
-    if tax.is_empty() {
-        return Ok(());
-    }
     let root = tax.root();
     for key in tax.traverse(root.clone())?.filter(|x| x.1).map(|x| x.0) {
         let name = tax.name(key.clone())?;

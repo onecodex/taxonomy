@@ -5,10 +5,6 @@ use std::hash::Hash;
 use crate::errors::TaxonomyResult;
 use crate::{GeneralTaxonomy, Taxonomy};
 
-fn empty_taxonomy() -> TaxonomyResult<GeneralTaxonomy> {
-    GeneralTaxonomy::from_arrays(Vec::new(), Vec::new(), None, None, None, None)
-}
-
 /// Return a tree with these tax_ids and their children removed.
 ///
 /// Note this uses internal indices so you'll have to convert "string"
@@ -17,9 +13,6 @@ pub fn prune_away<'t, T: 't + Clone + Copy + Debug + Display + Eq + Hash + Parti
     tax: &'t impl Taxonomy<'t, T>,
     tax_ids: &[T],
 ) -> TaxonomyResult<GeneralTaxonomy> {
-    if tax.is_empty() {
-        return empty_taxonomy();
-    }
     let mut new_ids = Vec::new();
     let mut parent_ids = Vec::new();
     let mut dists = Vec::new();
@@ -75,9 +68,6 @@ pub fn prune_to<'t, T: 't>(
 where
     T: Clone + Copy + Debug + Display + Eq + Hash + PartialEq,
 {
-    if tax.is_empty() {
-        return empty_taxonomy();
-    }
     let mut good_ids: HashSet<T> = tax_ids.iter().cloned().collect();
     for (node, pre) in tax.traverse(tax.root())? {
         if let Some((parent_node, _)) = tax.parent(node)? {
@@ -141,6 +131,12 @@ mod tests {
         let pruned = prune_away(&tax, &[135622]).unwrap();
         assert_eq!(Taxonomy::<&str>::len(&pruned), 10);
         assert_eq!(pruned.parent("131567").unwrap().unwrap().0, "1");
+    }
+
+    #[test]
+    fn prune_cannot_empty_the_taxonomy() {
+        assert!(prune_away(&MockTax, &[1]).is_err());
+        assert!(prune_to(&MockTax, &[], false).is_err());
     }
 
     #[test]

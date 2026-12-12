@@ -22,12 +22,10 @@ class TaxonomyNode:
 class Taxonomy:
     """
     The Taxonomy object provides the primary interface for exploring a
-    biological taxonomy.
+    biological taxonomy. A taxonomy always has exactly one root node.
     """
     @property
-    def root(self) -> TaxonomyNode:
-        """The root node. Raises `TaxonomyError` if the taxonomy is empty."""
-        ...
+    def root(self) -> TaxonomyNode: ...
     @classmethod
     def from_gtdb(cls, value: str) -> "Taxonomy":
         """Load a Taxonomy from a GTDB-encoded string."""

@@ -11,7 +11,8 @@ use crate::taxonomy::Taxonomy;
 
 pub type InternalIndex = usize;
 
-/// The type that is returned when loading any taxonomies through that library.
+/// The type that is returned when loading any taxonomies through that library. It always has
+/// exactly one root, the first node.
 /// It include 2 implementations of the [Taxonomy] trait: one using strings as ids
 /// (easier to use but slower) and one using internal indices (harder to use but faster).
 /// Most fields are public for flexibility reason.
@@ -82,7 +83,9 @@ impl GeneralTaxonomy {
     /// otherwise
     fn validate(&self) -> TaxonomyResult<()> {
         if self.parent_ids.is_empty() {
-            return Ok(());
+            return Err(Error::new(ErrorKind::InvalidTaxonomy(
+                "Taxonomy must have at least one node, the root".to_owned(),
+            )));
         }
 
         let n_nodes = self.parent_ids.len();
