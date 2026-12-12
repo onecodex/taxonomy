@@ -781,6 +781,23 @@ def test_ncbi_prune(ncbi_tax: Taxonomy):
     assert new_tax.node("561") is not None
 
 
+def test_ncbi_prune_keep_and_remove(ncbi_tax: Taxonomy):
+    pruned = ncbi_tax.prune(keep=["562", "10239"], remove=["2"])
+    assert sorted(pruned) == ["1", "10239", "131567"]
+    assert len(ncbi_tax) == 10
+
+
+def test_ncbi_prune_without_arguments_returns_a_copy(ncbi_tax: Taxonomy):
+    copy = ncbi_tax.prune()
+    assert sorted(copy) == sorted(ncbi_tax)
+    copy.remove_node("562")
+    assert "562" in ncbi_tax
+
+
+def test_ncbi_prune_without_arguments_matches_removing_nothing(ncbi_tax: Taxonomy):
+    assert ncbi_tax.prune().to_newick() == ncbi_tax.prune(remove=[]).to_newick()
+
+
 @pytest.mark.skip(reason="tax.remove doesn't work on truncated taxonomies?")
 def test_ncbi_remove():
     tax = Taxonomy.from_ncbi("tests/data/")
