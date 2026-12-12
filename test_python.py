@@ -782,9 +782,8 @@ def test_ncbi_prune(ncbi_tax: Taxonomy):
 
 
 def test_ncbi_prune_keep_and_remove(ncbi_tax: Taxonomy):
-    pruned = ncbi_tax.prune(keep=["562", "10239"], remove=["10239"])
-    assert "562" in pruned
-    assert "10239" not in pruned
+    pruned = ncbi_tax.prune(keep=["562", "10239"], remove=["2"])
+    assert sorted(pruned) == ["1", "10239", "131567"]
     assert len(ncbi_tax) == 10
 
 
