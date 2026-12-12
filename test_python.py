@@ -804,6 +804,17 @@ def test_ncbi_prune_unknown_id(ncbi_tax: Taxonomy, arg):
         ncbi_tax.prune(**{arg: ["562", "unknown"]})
 
 
+def test_ncbi_prune_id_in_keep_and_remove(ncbi_tax: Taxonomy):
+    with pytest.raises(TaxonomyError, match="in both keep and remove"):
+        ncbi_tax.prune(keep=["562"], remove=["562"])
+
+
+@pytest.mark.parametrize("remove", ["10239", "562"], ids=["other branch", "child"])
+def test_ncbi_prune_remove_id_pruned_by_keep(ncbi_tax: Taxonomy, remove):
+    with pytest.raises(TaxonomyError, match="already pruned by keep"):
+        ncbi_tax.prune(keep=["561"], remove=[remove])
+
+
 def test_ncbi_edit_node_parent():
     tax = Taxonomy.from_ncbi("tests/data/")
     assert tax["562"].parent == "561"

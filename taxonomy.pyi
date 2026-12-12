@@ -238,7 +238,9 @@ class Taxonomy:
          - only the nodes in `keep` and their parents if provided
          - all of the nodes except those in remove and their children if provided
 
-        Raises `TaxonomyError` if any ID in `keep` or `remove` isn't in the taxonomy.
+        `keep` is applied first, then `remove`. Raises `TaxonomyError` if any ID
+        in `keep` or `remove` isn't in the taxonomy, if an ID is in both, or if
+        an ID in `remove` was already pruned by `keep`.
         """
         ...
 
