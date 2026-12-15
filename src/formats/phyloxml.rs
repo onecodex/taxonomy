@@ -59,14 +59,11 @@ pub fn load<R: Read>(reader: &mut R) -> TaxonomyResult<GeneralTaxonomy> {
                         let attributes: HashMap<&[u8], String> = e
                             .attributes()
                             .map(|a| {
-                                // TODO: sometimes this will blow up on an invalid attribute
-                                // (e.g. <test a=">) but there's no way to pass the error
-                                // out easily; we should probably figure out how to do that though
-                                let att = a.unwrap();
-                                let value = att.unescape_value().unwrap().to_string();
-                                (att.key.0, value)
+                                let att = a.map_err(quick_xml::Error::from)?;
+                                let value = att.unescape_value()?.to_string();
+                                Ok((att.key.0, value))
                             })
-                            .collect();
+                            .collect::<TaxonomyResult<_>>()?;
                         cur_lineage.push(if tax_ids.is_empty() {
                             0 // the very first node is the root node
                         } else {
@@ -217,6 +214,17 @@ mod test {
         let mut text_cursor = Cursor::new(text_xml);
         let tax = load(&mut text_cursor).unwrap();
         assert_eq!(Taxonomy::<&str>::len(&tax), 5);
+    }
+
+    #[test]
+    fn invalid_attribute_is_an_error() {
+        for clade in [
+            r#"<clade branch_length="&bogus;"></clade>"#,
+            r#"<clade branch_length=0.1></clade>"#,
+        ] {
+            let text_xml = format!("<phyloxml><phylogeny>{}</phylogeny></phyloxml>", clade);
+            assert!(load(&mut Cursor::new(text_xml)).is_err());
+        }
     }
 
     #[test]
