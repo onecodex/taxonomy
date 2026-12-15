@@ -114,8 +114,12 @@ impl TaxonomyNode {
         self.name.hash(&mut hasher);
         self.parent.hash(&mut hasher);
         self.rank.hash(&mut hasher);
-        for key in self.extra.keys() {
+        // `extra`'s key order varies between equal nodes, so hash it in sorted order
+        let mut keys: Vec<&String> = self.extra.keys().collect();
+        keys.sort_unstable();
+        for key in keys {
             key.hash(&mut hasher);
+            self.extra[key].to_string().hash(&mut hasher);
         }
         hasher.finish()
     }
