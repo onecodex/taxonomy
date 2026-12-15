@@ -78,12 +78,27 @@ pub fn load<P: AsRef<Path>>(ncbi_directory: P) -> TaxonomyResult<GeneralTaxonomy
                 msg: "Too many fields in names.dmp".to_owned(),
             }));
         }
+        if fields.len() < 4 {
+            // should be 5
+            return Err(Error::new(ErrorKind::ImportError {
+                line: ix + 1,
+                msg: "Not enough fields in names.dmp; bad line?".to_owned(),
+            }));
+        }
         let tax_id = fields.remove(0).trim().to_string();
         let name = fields.remove(0).trim().to_string();
         let name_class = fields.remove(1);
         if name_class.starts_with("scientific name") {
-            let name = name.to_string();
-            names[tax_to_idx[&*tax_id]] = name;
+            let Some(&idx) = tax_to_idx.get(&tax_id) else {
+                return Err(Error::new(ErrorKind::ImportError {
+                    line: ix + 1,
+                    msg: format!(
+                        "Tax ID {} in names.dmp could not be found in nodes.dmp",
+                        tax_id
+                    ),
+                }));
+            };
+            names[idx] = name;
         }
     }
 
@@ -171,6 +186,26 @@ mod tests {
     #[test]
     fn needs_exactly_one_root() {
         let dir = write_dump(&[("1", "1", "no rank"), ("2", "2", "no rank")], &[]);
+        assert!(load(dir.path()).is_err());
+    }
+
+    #[test]
+    fn names_with_unknown_tax_id_is_an_error() {
+        let dir = write_dump(
+            &[("1", "1", "no rank")],
+            &[("1", "root"), ("2", "Bacteria")],
+        );
+        assert!(load(dir.path()).is_err());
+    }
+
+    #[test]
+    fn names_with_short_line_is_an_error() {
+        let dir = write_dump(&[("1", "1", "no rank")], &[("1", "root")]);
+        let mut names_file = std::fs::OpenOptions::new()
+            .append(true)
+            .open(dir.path().join(NAMES_FILENAME))
+            .unwrap();
+        writeln!(names_file).unwrap();
         assert!(load(dir.path()).is_err());
     }
 
