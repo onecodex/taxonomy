@@ -556,6 +556,14 @@ impl Taxonomy {
     ///  - all of the nodes except those in remove and their children if provided
     #[pyo3(signature = (keep=None, remove=None))]
     fn prune(&self, keep: Option<Vec<String>>, remove: Option<Vec<String>>) -> PyResult<Taxonomy> {
+        if let (Some(k), Some(r)) = (&keep, &remove) {
+            if let Some(tax_id) = r.iter().find(|t| k.contains(t)) {
+                return Err(PyErr::new::<TaxonomyError, _>(format!(
+                    "Tax ID {} is in both keep and remove",
+                    tax_id
+                )));
+            }
+        }
         let mut tax = self.tax.clone();
         if let Some(k) = keep {
             let k: Vec<&str> = k.iter().map(|s| s.as_str()).collect();
@@ -563,6 +571,16 @@ impl Taxonomy {
         }
         if let Some(r) = remove {
             let r: Vec<&str> = r.iter().map(|s| s.as_str()).collect();
+            // `remove` is applied after `keep`, so its IDs have to survive `keep`
+            if let Some(tax_id) = r
+                .iter()
+                .find(|&&t| self.tax.contains(t) && !tax.contains(t))
+            {
+                return Err(PyErr::new::<TaxonomyError, _>(format!(
+                    "Tax ID {} in remove was already pruned by keep",
+                    tax_id
+                )));
+            }
             tax = py_try!(prune_away(&tax, &r));
         }
         Ok(Taxonomy { tax })
