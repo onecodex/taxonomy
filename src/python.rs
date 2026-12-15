@@ -207,6 +207,25 @@ impl Taxonomy {
 
 #[pymethods]
 impl Taxonomy {
+    /// Taxonomy(root_id: str = "1", root_name: str = "root", root_rank: str = "no rank")
+    /// --
+    ///
+    /// Create a taxonomy with only a root node. Add nodes to it with `add_node`.
+    #[new]
+    #[pyo3(signature = (root_id="1", root_name="root", root_rank="no rank"))]
+    fn new(root_id: &str, root_name: &str, root_rank: &str) -> PyResult<Taxonomy> {
+        let rank = py_try!(TaxRank::from_str(root_rank), "Rank could not be understood");
+        let tax = py_try!(GeneralTaxonomy::from_arrays(
+            vec![root_id.to_string()],
+            vec![0],
+            Some(vec![root_name.to_string()]),
+            Some(vec![rank]),
+            None,
+            None,
+        ));
+        Ok(Taxonomy { tax })
+    }
+
     /// from_gtdb(cls, value: str)
     /// --
     ///

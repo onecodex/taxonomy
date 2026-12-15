@@ -187,6 +187,51 @@ def test_json_node_link_node_with_two_parents():
         Taxonomy.from_dict({"nodes": nodes, "links": links})
 
 
+@pytest.mark.parametrize(
+    "load",
+    [
+        lambda: Taxonomy.from_dict({"nodes": [], "links": []}),
+        lambda: Taxonomy.from_phyloxml("<phyloxml><phylogeny></phylogeny></phyloxml>"),
+        lambda: Taxonomy.from_newick(""),
+        lambda: Taxonomy.from_newick(" ;\n"),
+        lambda: Taxonomy.from_gtdb(""),
+    ],
+    ids=["node-link", "phyloxml", "newick", "newick whitespace", "gtdb"],
+)
+def test_empty_taxonomy_is_an_error(load):
+    with pytest.raises(TaxonomyError, match="at least one node"):
+        load()
+
+
+def test_new_taxonomy_has_only_a_root():
+    tax = Taxonomy()
+    assert len(tax) == 1
+    assert (tax.root.id, tax.root.name, tax.root.rank) == ("1", "root", "no rank")
+    assert tax.root.parent is None
+    tax.add_node("1", "2", "Bacteria", "domain")
+    assert tax.lineage_ids("2") == ["2", "1"]
+
+
+def test_new_taxonomy_with_custom_root():
+    tax = Taxonomy(root_id="131567", root_name="cellular organisms", root_rank="no rank")
+    assert (tax.root.id, tax.root.name) == ("131567", "cellular organisms")
+
+
+def test_new_taxonomy_with_bad_rank():
+    with pytest.raises(TaxonomyError):
+        Taxonomy(root_rank="not a rank")
+
+
+def test_prune_cannot_remove_root(ncbi_tax: Taxonomy):
+    with pytest.raises(TaxonomyError, match="at least one node"):
+        ncbi_tax.prune(remove=[ncbi_tax.root.id])
+
+
+def test_prune_cannot_keep_nothing(ncbi_tax: Taxonomy):
+    with pytest.raises(TaxonomyError, match="at least one node"):
+        ncbi_tax.prune(keep=[])
+
+
 def test_taxonomy_iterator_is_iterable(newick_tax):
     it = iter(newick_tax)
     assert iter(it) is it
@@ -230,25 +275,6 @@ def test_json_to_json_tree(json_tax: Taxonomy):
                 "children": [],
             }
         ],
-    }
-    assert actual == expected
-
-
-def test_json_to_json_tree_with_empty_tree(json_tax):
-    empty_tax = json_tax.prune(keep=[])
-    with pytest.raises(TaxonomyError):
-        empty_tax.to_json_tree()
-
-
-def test_json_to_json_node_links_empty_tree(json_tax):
-    empty_tax = json_tax.prune(keep=[])
-    actual = json.loads(empty_tax.to_json_node_links())
-    expected = {
-        "directed": True,
-        "graph": [],
-        "links": [],
-        "multigraph": False,
-        "nodes": [],
     }
     assert actual == expected
 

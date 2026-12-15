@@ -134,6 +134,12 @@ mod tests {
     }
 
     #[test]
+    fn prune_cannot_empty_the_taxonomy() {
+        assert!(prune_away(&MockTax, &[1]).is_err());
+        assert!(prune_to(&MockTax, &[], false).is_err());
+    }
+
+    #[test]
     fn test_prune_to() {
         let tax = MockTax;
         assert_eq!(Taxonomy::len(&tax), 14);

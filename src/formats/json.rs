@@ -516,20 +516,9 @@ mod tests {
     use std::io::Cursor;
 
     #[test]
-    fn can_load_and_save_empty_node_link_format() {
-        // Savings
+    fn empty_node_link_format_is_an_error() {
         let example = r#"{"nodes": [], "links": []}"#;
-        let tax = load(Cursor::new(example), None).unwrap();
-        assert_eq!(Taxonomy::<&str>::len(&tax), 0);
-
-        // Loading
-        let mut out = Vec::new();
-        save::<_, &str, _>(&mut out, &tax, JsonFormat::NodeLink, None).unwrap();
-        assert_eq!(
-            String::from_utf8(out).unwrap(),
-            json!({ "nodes": [], "links": [], "directed": true, "multigraph": false, "graph": [] })
-                .to_string()
-        )
+        assert!(load(Cursor::new(example), None).is_err());
     }
 
     #[derive(Debug, Serialize, Deserialize)]
@@ -776,9 +765,9 @@ mod tests {
 
     #[test]
     fn can_load_from_json_path() {
-        let example = r#"{"test": {"sub": {"nodes": [], "links": []}}}"#;
+        let example = r#"{"test": {"sub": {"nodes": [{"id": "1", "name": "root"}], "links": []}}}"#;
         let tax = load(Cursor::new(example), Some("/test/sub")).unwrap();
-        assert_eq!(Taxonomy::<&str>::len(&tax), 0);
+        assert_eq!(Taxonomy::<&str>::len(&tax), 1);
     }
 
     #[test]

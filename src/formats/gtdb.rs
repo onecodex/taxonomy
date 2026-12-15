@@ -86,6 +86,10 @@ pub fn load<R: Read>(reader: &mut R) -> TaxonomyResult<GeneralTaxonomy> {
             }
         }
     }
+    if parent_ids.len() == 1 {
+        // no lineages, so only the added root; reject this like an empty file in any other format
+        return GeneralTaxonomy::from_arrays(Vec::new(), Vec::new(), None, None, None, None);
+    }
 
     let gt = GeneralTaxonomy::from_arrays(
         tax_names.clone(),
